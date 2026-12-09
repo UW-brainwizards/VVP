@@ -1,7 +1,7 @@
 subject_num,participant_id,age,sex,age_group,cv_fold,t1,ground_truth,prediction
-24,sub-0024,16,M,14-19,2,UDEL_0024_T1.nii.gz,UDEL_0024_gt_50Hz_Pa.nii.gz,UDEL_0024_pred_50Hz_Pa.nii.gz
-59,sub-0059,25,F,20-30,4,UDEL_0059_T1.nii.gz,UDEL_0059_gt_50Hz_Pa.nii.gz,UDEL_0059_pred_50Hz_Pa.nii.gz
-32,sub-0032,39,F,31-40,4,UDEL_0032_T1.nii.gz,UDEL_0032_gt_50Hz_Pa.nii.gz,UDEL_0032_pred_50Hz_Pa.nii.gz
-80,sub-0080,46,M,41-50,0,UDEL_0080_T1.nii.gz,UDEL_0080_gt_50Hz_Pa.nii.gz,UDEL_0080_pred_50Hz_Pa.nii.gz
-30,sub-0030,56,F,51-60,2,UDEL_0030_T1.nii.gz,UDEL_0030_gt_50Hz_Pa.nii.gz,UDEL_0030_pred_50Hz_Pa.nii.gz
-26,sub-0026,68,F,61-75,0,UDEL_0026_T1.nii.gz,UDEL_0026_gt_50Hz_Pa.nii.gz,UDEL_0026_pred_50Hz_Pa.nii.gz
+24,udel-0024,16,M,14-19,2,UDEL_0024_T1.nii.gz,UDEL_0024_gt_50Hz_Pa.nii.gz,UDEL_0024_pred_50Hz_Pa.nii.gz
+59,udel-0059,25,F,20-30,4,UDEL_0059_T1.nii.gz,UDEL_0059_gt_50Hz_Pa.nii.gz,UDEL_0059_pred_50Hz_Pa.nii.gz
+32,udel-0032,39,F,31-40,4,UDEL_0032_T1.nii.gz,UDEL_0032_gt_50Hz_Pa.nii.gz,UDEL_0032_pred_50Hz_Pa.nii.gz
+80,udel-0080,46,M,41-50,0,UDEL_0080_T1.nii.gz,UDEL_0080_gt_50Hz_Pa.nii.gz,UDEL_0080_pred_50Hz_Pa.nii.gz
+30,udel-0030,56,F,51-60,2,UDEL_0030_T1.nii.gz,UDEL_0030_gt_50Hz_Pa.nii.gz,UDEL_0030_pred_50Hz_Pa.nii.gz
+26,udel-0026,68,F,61-75,0,UDEL_0026_T1.nii.gz,UDEL_0026_gt_50Hz_Pa.nii.gz,UDEL_0026_pred_50Hz_Pa.nii.gz
