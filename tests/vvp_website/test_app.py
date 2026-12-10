@@ -1,4 +1,3 @@
-from src.vvp_website.app import visualize_page
 from streamlit.testing.v1 import AppTest
 
 # Emmma
@@ -9,10 +8,14 @@ def test_visualize_page():
     reviewer: syp374
     category: smoke test
 
-    This smoke test check if the visualize_page function in
-    vvp_website.app module can be called without errors.
+    Check that the Visualize page opens without errors.
     """
-    visualize_page()
+    app = AppTest.from_file("../../src/vvp_website/app.py")
+    app.session_state["page"] = "visualize"
+    app.run()
+
+    assert not app.exception
+    assert not app.error
 
 # - one-shot test
 def test_sample_info():
@@ -62,7 +65,7 @@ def test_axial_range():
     reviewer: syp374
     category: pattern test
 
-    This pattern test checks if the axial slice range (slice 1 of 80 to slice 80 of 80)
+    This pattern test checks for every 4th slice in the axial range (slice 1 of 80 to slice 80 of 80)
     is correctly displayed.
     """
     app = AppTest.from_file("../../src/vvp_website/app.py")
