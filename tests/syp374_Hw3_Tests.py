@@ -6,7 +6,7 @@ from streamlit.testing.v1 import AppTest
 # Using the AppTest package from Streamlit:
 def start_app():
     """Open the app, just like the user visiting the website."""
-    app = AppTest.from_file("../app.py", default_timeout=30)
+    app = AppTest.from_file("../src/vvp_website/app.py", default_timeout=30)
     app.run()
     return app
 
