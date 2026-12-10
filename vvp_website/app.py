@@ -4,9 +4,14 @@ Run with:  streamlit run app.py
 """
 from pathlib import Path
 
+import matplotlib.pyplot as plt
+import numpy as np
 import streamlit as st
 
+from vvp.data import load_sample_volumes
+
 IMAGE_DIR = Path(__file__).parent / "images"
+MANIFEST_PATH = Path(__file__).parent / "nifti_files" / "manifest.csv"
 
 st.set_page_config(page_title="Virtual Virtual Palpation", page_icon="🧠",
                    layout="centered")
@@ -196,11 +201,96 @@ def background_page():
 
 
 def visualize_page():
+    """Display the middle axial slices of the UDEL-0024 sample.
+
+    Loads the T1 MRI, measured MRE, and predicted stiffness volumes,
+    extracts their middle slices, and displays them side by side
+    with a shared color scale for the two stiffness maps.
+
+    Returns:
+        None: Displays images, captions, and error messages in Streamlit.
+
+    Side Effects:
+        Updates the Streamlit page with image plots and captions.
+    """
     back_button("back_top")
     st.title("Visualize how the VVP works!")
-    st.info("Brain images and model results are coming soon.")
-    # Add images later, for example:
-    # show_image("my-new-result.png", "Description of the result")
+    st.caption("UDEL-0024 · Precomputed prediction")
+
+    try:
+        t1, measured, predicted = load_sample_volumes(
+            MANIFEST_PATH, "udel-0024"
+        )
+    except (OSError, ValueError) as exc:
+        st.error(f"Could not load sample images: {exc}")
+        return
+
+    # Extract slices from each volume
+    slice_count = t1.shape[2]
+    slice_number = st.slider(
+        "Axial slice",
+        min_value=1,
+        max_value=slice_count,
+        value=slice_count // 2 + 1,
+    )
+    slice_index = slice_number - 1
+
+    t1_slice = t1.dataobj[:, :, slice_index].T
+    measured_slice = measured.dataobj[:, :, slice_index].T
+    predicted_slice = predicted.dataobj[:, :, slice_index].T
+
+    # Use the same color range for both stiffness maps
+    values = np.concatenate([
+        measured_slice.ravel(),
+        predicted_slice.ravel()
+    ])
+    values = values[np.isfinite(values)]
+
+    if values.size == 0:
+        st.error("No valid stiffness values found in this slice.")
+        return
+
+    vmin = float(values.min())
+    vmax = float(values.max())
+
+    fig, axes = plt.subplots(1, 3, figsize=(10, 4))
+
+    try:
+        axes[0].imshow(t1_slice, cmap="gray", origin="lower")
+        axes[0].set_title("T1 MRI")
+
+        axes[1].imshow(
+            measured_slice,
+            cmap="viridis",
+            origin="lower",
+            vmin=vmin,
+            vmax=vmax
+        )
+        axes[1].set_title("Ground Truth\n(Measured MRE)")
+
+        result = axes[2].imshow(
+            predicted_slice,
+            cmap="viridis",
+            origin="lower",
+            vmin=vmin,
+            vmax=vmax
+        )
+        axes[2].set_title("Prediction:\nPredicted stiffness\n(Precomputed)")
+
+        for ax in axes:
+            ax.axis("off")
+
+        fig.colorbar(
+            result,
+            ax=axes[1:],
+            label="Stiffness (Pa)"
+        )
+
+        st.caption(f"Slice {slice_index + 1} of {t1.shape[2]}")
+        st.pyplot(fig)
+
+    finally:
+        plt.close(fig)
 
 
 st.session_state.setdefault("page", "home")
