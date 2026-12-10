@@ -2,6 +2,7 @@
 
 Run with:  streamlit run app.py
 """
+import csv
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -201,10 +202,10 @@ def background_page():
 
 
 def visualize_page():
-    """Display the middle axial slices of the UDEL-0024 sample.
+    """Display the selected participant's axial slice.
 
     Loads the T1 MRI, measured MRE, and predicted stiffness volumes,
-    extracts their middle slices, and displays them side by side
+    extracts the selected slice from each, and displays them side by side
     with a shared color scale for the two stiffness maps.
 
     Returns:
@@ -215,11 +216,39 @@ def visualize_page():
     """
     back_button("back_top")
     st.title("Visualize how the VVP works!")
-    st.caption("UDEL-0024 · Precomputed prediction")
+    try:
+        with MANIFEST_PATH.open(newline="", encoding="utf-8") as manifest:
+            samples = {
+                row["participant_id"]: row for row in csv.DictReader(manifest)
+            }
+    except OSError as exc:
+        st.error(f"Could not open the sample manifest: {exc}")
+        return
+
+    if not samples:
+        st.info("No samples are listed in the manifest.")
+        return
+
+    participant_id = st.selectbox(
+        "Participant",
+        options=list(samples),
+        format_func=str.upper,
+    )
+    sample = samples[participant_id]
+    sex = {"F": "Female", "M": "Male"}.get(sample["sex"], "Unknown")
+    with st.container(border=True):
+        st.markdown("**Sample information**")
+        st.markdown(f"**Age:** {sample['age']} years")
+        st.markdown(f"**Sex:** {sex}")
+        st.markdown("**MRE vibration frequency:** 50 Hz")
+        st.caption(
+            "The MRE scan used 50 vibrations per second. "
+            "The precomputed stiffness prediction is for the same frequency."
+        )
 
     try:
         t1, measured, predicted = load_sample_volumes(
-            MANIFEST_PATH, "udel-0024"
+            MANIFEST_PATH, participant_id
         )
     except (OSError, ValueError) as exc:
         st.error(f"Could not load sample images: {exc}")
@@ -232,6 +261,7 @@ def visualize_page():
         min_value=1,
         max_value=slice_count,
         value=slice_count // 2 + 1,
+        key=f"axial_slice_{participant_id}",
     )
     slice_index = slice_number - 1
 
