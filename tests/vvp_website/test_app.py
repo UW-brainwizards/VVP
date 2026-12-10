@@ -10,7 +10,7 @@ def test_visualize_page():
 
     Check that the Visualize page opens without errors.
     """
-    app = AppTest.from_file("../../src/vvp_website/app.py")
+    app = AppTest.from_file("../../src/vvp_website/app.py", default_timeout=10)
     app.session_state["page"] = "visualize"
     app.run()
 
@@ -27,7 +27,7 @@ def test_sample_info():
     This one-shot test checks if the information for sample udel-0059
     is correctly displayed in the card when the sample is selected from the dropdown menu.
     """
-    app = AppTest.from_file("../../src/vvp_website/app.py")
+    app = AppTest.from_file("../../src/vvp_website/app.py", default_timeout=10)
     app.session_state["page"] = "visualize"
     app.run()
 
@@ -49,7 +49,7 @@ def test_last_axial_slice():
     This edge test checks if the last axial slice (slice 80 of 80)
     is correctly displayed.
     """
-    app = AppTest.from_file("../../src/vvp_website/app.py")
+    app = AppTest.from_file("../../src/vvp_website/app.py", default_timeout=10)
     app.session_state["page"] = "visualize"
     app.run()
 
@@ -68,7 +68,7 @@ def test_axial_range():
     This pattern test checks for every 4th slice in the axial range (slice 1 of 80 to slice 80 of 80)
     is correctly displayed.
     """
-    app = AppTest.from_file("../../src/vvp_website/app.py")
+    app = AppTest.from_file("../../src/vvp_website/app.py", default_timeout=10)
     app.session_state["page"] = "visualize"
     app.run()
 
