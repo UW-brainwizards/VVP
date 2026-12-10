@@ -21,8 +21,8 @@ def test_sample_info():
     reviewer: syp374
     category: one-shot test
 
-    This one-shot test checks if the sample udel-0059
-    is correctly displayed in the visualize page.
+    This one-shot test checks if the information for sample udel-0059
+    is correctly displayed in the card when the sample is selected from the dropdown menu.
     """
     app = AppTest.from_file("../../src/vvp_website/app.py")
     app.session_state["page"] = "visualize"
