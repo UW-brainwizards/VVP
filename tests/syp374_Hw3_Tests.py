@@ -5,40 +5,41 @@ from streamlit.testing.v1 import AppTest
 
 # Using the AppTest package from Streamlit:
 def start_app():
-    """Open the app, like the user visiting the website."""
+    """Open the app, just like the user visiting the website."""
     app = AppTest.from_file("../app.py", default_timeout=30)
     app.run()
     return app
 
 # Smoke Test
-# Here we are testing: Does the app open without crashing?
 def test_smoke():
     """
     author: syp374
     reviewer: Tianrui-Zhou
     category: smoke test
+    what's being tested: Does the app open without crashing?
     """
     app = start_app()
     assert not app.exception  
 
 # One-Shot Test
-# Here we are testing: Does the home page properly show our webstite title "Virtual Virtual Palpation"?
 def test_one_shot():
     """
     author: syp374
     reviewer: Tianrui-Zhou
     category: one-shot test
+    what's being tested: Does the home page properly show our webstite title "Virtual Virtual Palpation"?
     """
     app = start_app()
     assert app.title[0].value == "Virtual Virtual Palpation"
 
 # Edge Test
-# Here we are testing: If the app is asked for a page that doesn't exist, does it raise an error?
 def test_edge():
     """
     author: syp374
     reviewer: Tianrui-Zhou
     category: edge test
+    what's being tested: If the app is asked for a page that doesn't exist, does it raise an error?
+
     """
     app = start_app()
     app.session_state["page"] = "not_a_page"
@@ -46,12 +47,12 @@ def test_edge():
     assert app.exception  # expecting an error here
 
 # Patterns Test
-# Here we are testing: Does each of the four section buttons open the Background page with that section selected?
 def test_pattern():
     """
     author: syp374
     reviewer: Tianrui-Zhou
     category: pattern test
+    what's being tested: Does each of the four section buttons open the Background page with that section selected?
     """
     for section in ["MRI", "MRE", "Deep learning", "Brain anatomy"]:
         app = start_app()
