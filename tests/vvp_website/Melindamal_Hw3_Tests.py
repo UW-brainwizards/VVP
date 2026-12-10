@@ -51,5 +51,5 @@ def test_pattern():
     app.button[-1].click().run()
     for i in range(len(app.selectbox[0].options)):
         app.selectbox[0].select_index(i).run()
-        n = int(app.slider[0].max)
-        assert app.slider[0].value == n // 2 + 1
+        slider = app.slider[0]
+        assert slider.value == slider.max // 2 + 1
