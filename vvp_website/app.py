@@ -225,8 +225,15 @@ def visualize_page():
         st.error(f"Could not load sample images: {exc}")
         return
 
-    # Extract the middle slice from each volume
-    slice_index = t1.shape[2] // 2
+    # Extract slices from each volume
+    slice_count = t1.shape[2]
+    slice_number = st.slider(
+        "Axial slice",
+        min_value=1,
+        max_value=slice_count,
+        value=slice_count // 2 + 1,
+    )
+    slice_index = slice_number - 1
 
     t1_slice = t1.dataobj[:, :, slice_index].T
     measured_slice = measured.dataobj[:, :, slice_index].T
@@ -259,7 +266,7 @@ def visualize_page():
             vmin=vmin,
             vmax=vmax
         )
-        axes[1].set_title("Ground Truth")
+        axes[1].set_title("Ground Truth\n(Measured MRE)")
 
         result = axes[2].imshow(
             predicted_slice,
@@ -268,7 +275,7 @@ def visualize_page():
             vmin=vmin,
             vmax=vmax
         )
-        axes[2].set_title("Prediction")
+        axes[2].set_title("Prediction:\nPredicted stiffness\n(Precomputed)")
 
         for ax in axes:
             ax.axis("off")
