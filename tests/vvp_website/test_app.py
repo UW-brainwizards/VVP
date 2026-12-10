@@ -2,7 +2,7 @@ from src.vvp_website.app import visualize_page
 from streamlit.testing.v1 import AppTest
 
 # Emmma
-# - smoke test (1 point)
+# - smoke test
 def test_visualize_page():
     """
     author: Tianrui-Zhou
@@ -14,7 +14,7 @@ def test_visualize_page():
     """
     visualize_page()
 
-# - one-shot test (1 point)
+# - one-shot test
 def test_sample_info():
     """
     author: Tianrui-Zhou
@@ -36,7 +36,7 @@ def test_sample_info():
     assert "**Age:** 25 years" in card_text
     assert "**Sex:** Female" in card_text
 
-# - edge test (1 point)
+# - edge test
 def test_last_axial_slice():
     """
     author: Tianrui-Zhou
@@ -55,8 +55,24 @@ def test_last_axial_slice():
     assert not app.exception
     assert any(caption.value == "Slice 80 of 80" for caption in app.caption)
 
-# - pattern test (1 point)
+# - pattern test
+def test_axial_range():
+    """
+    author: Tianrui-Zhou
+    reviewer: syp374
+    category: pattern test
 
+    This pattern test checks if the axial slice range (slice 1 of 80 to slice 80 of 80)
+    is correctly displayed.
+    """
+    app = AppTest.from_file("../../src/vvp_website/app.py")
+    app.session_state["page"] = "visualize"
+    app.run()
+
+    for i in range(1, 81, 4):
+        app.slider[0].set_value(i).run()
+        assert not app.exception
+        assert any(caption.value == f"Slice {i} of 80" for caption in app.caption)
 
 # Seyoung
 
