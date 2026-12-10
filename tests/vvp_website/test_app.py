@@ -37,7 +37,23 @@ def test_sample_info():
     assert "**Sex:** Female" in card_text
 
 # - edge test (1 point)
+def test_last_axial_slice():
+    """
+    author: Tianrui-Zhou
+    reviewer: syp374
+    category: edge test
 
+    This edge test checks if the last axial slice (slice 80 of 80)
+    is correctly displayed.
+    """
+    app = AppTest.from_file("../../src/vvp_website/app.py")
+    app.session_state["page"] = "visualize"
+    app.run()
+
+    app.slider[0].set_value(80).run()
+
+    assert not app.exception
+    assert any(caption.value == "Slice 80 of 80" for caption in app.caption)
 
 # - pattern test (1 point)
 
