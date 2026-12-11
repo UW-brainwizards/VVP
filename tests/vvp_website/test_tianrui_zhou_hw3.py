@@ -77,12 +77,4 @@ def test_axial_range():
         assert not app.exception
         assert any(caption.value == f"Slice {i} of 80" for caption in app.caption)
 
-# Seyoung
-
-
-# Melinda
-
-
-# Sandi
-
 
