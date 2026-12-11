@@ -63,8 +63,9 @@ def test_edge_test():
     reviewer: Melindamal
     category: edge test
 
-    Testing what happens in an edge case: when a sample's image files cannot be loaded.
-    An error message should pop up instead of crashing.
+    Testing what happens in an edge case: when a sample's image files cannot be loaded because 
+    the user inputs an incorrect subject id. An error message should pop up instead of crashing,
+    notifying the user that the participant does not exist.
 
     """
     manifest_csv = Path("../src/vvp_website/nifti_files/manifest.csv")
@@ -81,9 +82,7 @@ def pattern_test():
     category: pattern test
 
     For every 5 slices, make sure that the subject has the correct corresponding
-    images for raw image, ground truth, and prediction. 
-    For all brain images, make sure that an image pops up in each slice, otherwise raise
-    an error 
+    images for raw image, ground truth, and prediction. Testing on one subject 
 
     """
     at = AppTest.from_file("../src/vvp_website/app.py")
@@ -92,5 +91,17 @@ def pattern_test():
 
     manifest_csv = Path("../src/vvp_website/nifti_files/manifest.csv")
     participant_ids = pd.read_csv(manifest_csv)["participant_id"] 
-    for i in range(participant_ids):        
-        pass
+    every_5th_slice = 5
+
+    t1, measured, predicted = load_sample_volumes(manifest_csv, "udel-0059") # example case
+
+
+
+    t1, measured, predicted = load_sample_volumes(manifest_csv, "udel-0059") # example case
+
+    # expected result for participant udel-0059
+    assert Path(t1.get_filename()).name == "UDEL_0059_T1.nii.gz"
+    assert Path(measured.get_filename()).name == "UDEL_0059_gt_50Hz_Pa.nii.gz"
+    assert Path(predicted.get_filename()).name == "UDEL_0059_pred_50Hz_Pa.nii.gz"
+    
+        
