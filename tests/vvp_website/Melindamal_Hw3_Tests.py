@@ -33,11 +33,13 @@ def test_edge():
     author: melindamal
     reviewer: sandraoluoch
     category: edge test
-    Test that double-clicking the "MRE" section button still opens the Background page on the MRE section.
+    Test that the app raises an error when it is told to open a Background section that does not exist ("not_a_section"). 
     """
     app = run_app()
-    app.button(key="toc_MRE").click().click().run()  # double click
-    assert app.radio[0].value == "MRE"
+    app.session_state["page"] = "background"
+    app.session_state["section"] = "not_a_section"
+    app.run()
+    assert app.exception
 
 # pattern test
 def test_pattern():
