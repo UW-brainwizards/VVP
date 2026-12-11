@@ -1,5 +1,5 @@
 # VVP
-Using Deep Learning Models to Predict Brain Tissue Stiffness Maps from MRI and MR Elastography
+Virtual Virtual Palpation (VVP) is an interactive educational app for exploring brain mechanics. Browse MRI scans slice by slice and compare precomputed deep learning predictions with stiffness maps measured using MR elastography (MRE).
 
 ## Setup
 
