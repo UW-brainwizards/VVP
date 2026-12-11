@@ -45,6 +45,7 @@ def test_edge():
     app.session_state["page"] = "not_a_page"
     app.run()
     assert app.exception  # expecting an error here
+    assert "not_a_page" in app.exception[0].message
 
 # Patterns Test
 def test_pattern():
