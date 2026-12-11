@@ -26,7 +26,7 @@ def test_load_sample_volumes():
 
     Tests if loading all the subjects to the website run smoothly without crashing. 
     """
-    manifest_csv = Path("../src/vvp_website/nifti_files/manifest.csv")
+    manifest_csv = Path("src/vvp_website/nifti_files/manifest.csv")
     participant_ids = pd.read_csv(manifest_csv)["participant_id"] 
 
     for id in participant_ids:
@@ -43,7 +43,7 @@ def test_correct_images_load():
     for the correct corresponding MRI image when the user clicks to see an example.
     """
     app_pyscript = "../src/vvp_website/app.py"
-    manifest_csv = Path("../src/vvp_website/nifti_files/manifest.csv")
+    manifest_csv = Path("src/vvp_website/nifti_files/manifest.csv")
 
     at = AppTest.from_file(app_pyscript)
     at.session_state["page"] = "visualize"
@@ -69,7 +69,7 @@ def test_edge_test():
     notifying the user that the participant does not exist.
 
     """
-    manifest_csv = Path("../src/vvp_website/nifti_files/manifest.csv")
+    manifest_csv = Path("src/vvp_website/nifti_files/manifest.csv")
 
     with pytest.raises(ValueError, match="Participant 'udel-9999' not found") as error:
         load_sample_volumes(manifest_csv, "udel-9999")
@@ -91,7 +91,7 @@ def test_every_fifth_slice():
     at.run()
     assert not at.exception
 
-    manifest_csv = Path("../src/vvp_website/nifti_files/manifest.csv")
+    manifest_csv = Path("src/vvp_website/nifti_files/manifest.csv")
     every_5th_slice = 5
 
     t1, measured, predicted = load_sample_volumes(manifest_csv, "udel-0059") # example case
