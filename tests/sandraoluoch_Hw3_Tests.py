@@ -76,15 +76,21 @@ def test_edge_test():
 
 def pattern_test():
     """
-    has a for loop. For every 5 slices, make sure that the subject has the correct corresponding
-    images for raw image, ground truth, and prediction. 
-    For all brain images, make sure that an image pops up in each slice, otherwise raise
-    an error 
-
     author: sandraoluoch
     reviewer: Melindamal
     category: pattern test
 
-    function of interest: visualize_page()
+    For every 5 slices, make sure that the subject has the correct corresponding
+    images for raw image, ground truth, and prediction. 
+    For all brain images, make sure that an image pops up in each slice, otherwise raise
+    an error 
+
     """
-    pass 
+    at = AppTest.from_file("../src/vvp_website/app.py")
+    at.session_state["page"] = "visualize"
+    at.run()
+
+    manifest_csv = Path("../src/vvp_website/nifti_files/manifest.csv")
+    participant_ids = pd.read_csv(manifest_csv)["participant_id"] 
+    for i in range(participant_ids):        
+        pass
