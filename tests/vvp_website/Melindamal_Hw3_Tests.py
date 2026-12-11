@@ -33,7 +33,7 @@ def test_edge():
     author: melindamal
     reviewer: sandraoluoch
     category: edge test
-    Test that the app raises an error when it is told to open a Background section that does not exist ("not_a_section"). 
+    Test that the app raises an error when it is told to open a Background section that does not exist. 
     """
     app = run_app()
     app.session_state["page"] = "background"
