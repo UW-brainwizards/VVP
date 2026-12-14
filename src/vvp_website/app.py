@@ -1,6 +1,8 @@
 """Virtual Virtual Palpation (VVP): Streamlit prototype.
 
 Run with:  streamlit run app.py and Hugging Face for the live model
+
+Used LLM to help integrate live model demo for website via HuggingFace.
 """
 import csv
 from pathlib import Path
@@ -14,6 +16,7 @@ MANIFEST_PATH = Path(__file__).parent / "nifti_files" / "manifest.csv"
 LIVE_MODEL_INPUTS = Path(__file__).parent / "live_inputs"
 WEIGHTS = (Path(__file__).parent / "weights" / "vvp_resencl_fp16.pt",
                       Path(__file__).parents[2] / "weights" / "vvp_resencl_fp16.pt")
+HUGGINGFACE_REPO = "soluoch/vvp-model-resencl"
 
 st.set_page_config(page_title="Virtual Virtual Palpation", page_icon="🧠",
                    layout="centered")
@@ -337,7 +340,7 @@ def _hf_settings():
         token = token or st.secrets.get("HF_TOKEN")
     except Exception:  # no secrets file configured
         pass
-    return repo, token
+    return repo or HUGGINGFACE_REPO, token
 
 # loads the model weights
 @st.cache_resource(show_spinner="Loading the trained model...")
