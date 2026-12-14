@@ -13,6 +13,9 @@ from vvp.data import load_sample_volumes
 
 IMAGE_DIR = Path(__file__).parent / "images"
 MANIFEST_PATH = Path(__file__).parent / "nifti_files" / "manifest.csv"
+LIVE_DIR = Path(__file__).parent / "live_inputs"
+WEIGHTS_CANDIDATES = (Path(__file__).parent / "weights" / "vvp_resencl_fp16.pt",
+                      Path(__file__).parents[2] / "weights" / "vvp_resencl_fp16.pt")
 
 st.set_page_config(page_title="Virtual Virtual Palpation", page_icon="🧠",
                    layout="centered")
@@ -185,6 +188,8 @@ def home_page():
     with visualize:
         st.button("Visualize how the VVP works!", type="primary",
                   width="stretch", on_click=go, args=("visualize",))
+        st.button("Try the model yourself!", type="primary",
+                  width="stretch", on_click=go, args=("live",))
 
 
 def background_page():
@@ -322,10 +327,148 @@ def visualize_page():
     finally:
         plt.close(fig)
 
+def _hf_settings():
+    """
+    This function reads the Hugging Face repo and gets id's and tokens for the weights, from env vars or Streamlit secrets.
+    """
+    import os
+    repo, token = os.environ.get("VVP_HF_REPO"), os.environ.get("HF_TOKEN")
+    try:
+        repo = repo or st.secrets.get("VVP_HF_REPO")
+        token = token or st.secrets.get("HF_TOKEN")
+    except Exception:  # no secrets file configured
+        pass
+    return repo, token
+
+# loads the model weights
+@st.cache_resource(show_spinner="Loading the trained model...")
+def _load_model():
+    from vvp.inference import load_weights, resolve_weights
+    repo, token = _hf_settings()
+    path = resolve_weights(WEIGHTS_CANDIDATES, hf_repo=repo, token=token)
+    return load_weights(path)
+
+@st.cache_data(show_spinner=False, max_entries=12)
+def _cached_inputs(participant_id, freq_hz):
+    from vvp.inference import load_inputs
+    return load_inputs(LIVE_DIR, participant_id, freq_hz)
+
+def _live_participants():
+    """
+    This function lists the subjects found in live_inputs, with age and sex from the 
+    existing manifest.
+    """
+    info = {}
+    try:
+        with MANIFEST_PATH.open(newline="", encoding="utf-8") as manifest:
+            info = {r["participant_id"]: r for r in csv.DictReader(manifest)}
+    except OSError:
+        pass
+    ids = sorted(p.name.removesuffix("_T1_raw.nii.gz").lower().replace("_", "-")
+                 for p in LIVE_DIR.glob("*_T1_raw.nii.gz"))
+    return ids, info
+
+
+def _show_slices(images, titles, cmaps, vlims=None, colorbar_label=None):
+    """
+    This function shows slices from the model predictions. 
+    """
+    fig, axes = plt.subplots(1, len(images), figsize=(3.4 * len(images), 3.6))
+    axes = np.atleast_1d(axes)
+    try:
+        shown = None
+        for ax, img, title, cmap, vl in zip(axes, images, titles, cmaps,
+                                            vlims or [None] * len(images)):
+            kw = {} if vl is None else {"vmin": vl[0], "vmax": vl[1]}
+            shown = ax.imshow(img.T, cmap=cmap, origin="lower", **kw)
+            ax.set_title(title, fontsize=10)
+            ax.axis("off")
+        if colorbar_label:
+            fig.colorbar(shown, ax=list(axes), label=colorbar_label, shrink=0.8)
+        st.pyplot(fig)
+    finally:
+        plt.close(fig)
+
+def live_page():
+    """Run the trained VVP model live on an example subject's T1, FA and ADC images."""
+    back_button("live_back_top")
+    st.title("Try the model yourself!")
+    st.write(
+        "Pick a participant and an MRE vibration frequency. The trained network "
+        "takes three ordinary MRI images (T1, FA and ADC), plus the frequency, "
+        "and predicts the stiffness of every voxel of the brain. "
+        "Nothing about the stiffness measurement is given to it."
+    )
+    ids, info = _live_participants()
+    if not ids:
+        st.error("No live example inputs were found (live_inputs folder).")
+        return
+    pid = st.selectbox("Participant", ids, format_func=str.upper, key="live_pid")
+    freq = st.radio("MRE vibration frequency", [50, 30], horizontal=True,
+                    format_func=lambda f: f"{f} Hz", key="live_freq")
+    row = info.get(pid)
+    if row:
+        sex = {"F": "Female", "M": "Male"}.get(row.get("sex"), "Unknown")
+        st.caption(f"Age {row.get('age')} years, {sex}")
+
+    try:
+        t1, fa, adc, mask = _cached_inputs(pid, freq)
+    except (OSError, ValueError) as exc:
+        st.error(f"Could not load the input images: {exc}")
+        return
+
+    result_key = f"live_result_{pid}_{freq}"
+    z = st.slider("Axial slice", 1, t1.shape[2], t1.shape[2] // 2 + 1,
+                  key=f"live_slice_{pid}")
+    st.markdown("**What the model sees**")
+    _show_slices([t1[:, :, z - 1], fa[:, :, z - 1], adc[:, :, z - 1]],
+                 ["T1 (anatomy)", "FA (fibre direction)", "ADC (water diffusion)"],
+                 ["gray", "gray", "gray"])
+
+    if st.button("Predict stiffness", type="primary", icon=":material/play_arrow:"):
+        try:
+            model = _load_model()
+        except (OSError, FileNotFoundError, RuntimeError) as exc:
+            st.error(f"The model could not be loaded: {exc}")
+            return
+        from vvp.inference import predict_stiffness
+        bar = st.progress(0.0, text="Running the model (about 1-2 minutes)...")
+        st.session_state[result_key] = predict_stiffness(
+            model, t1, fa, adc, freq, mask,
+            progress=lambda f: bar.progress(f, text=f"Running the model... {f:.0%}"))
+        bar.empty()
+
+    pred = st.session_state.get(result_key)
+    if pred is None:
+        st.info("Press **Predict stiffness** to run the model on this participant.")
+        return
+
+    st.markdown("**Predicted stiffness**")
+    vals = pred[mask > 0.5]
+    vmax = float(np.percentile(vals, 99)) if vals.size else 1.0
+    pred_slice = np.where(mask[:, :, z - 1] > 0.5, pred[:, :, z - 1], np.nan)
+    images, titles = [pred_slice], [f"Prediction at {freq} Hz\n(just computed)"]
+    if freq == 50:
+        try:
+            from vvp.data import load_sample_volumes
+            _, measured, _ = load_sample_volumes(MANIFEST_PATH, pid)
+            gt = np.asarray(measured.dataobj)[:, :, z - 1]
+            images.insert(0, np.where(gt > 0, gt, np.nan))
+            titles.insert(0, "Measured MRE\n(ground truth)")
+        except (OSError, ValueError):
+            pass
+    _show_slices(images, titles, ["viridis"] * len(images),
+                 [(0, vmax)] * len(images), "Stiffness (Pa)")
+    st.caption(
+        f"Mean predicted stiffness in the brain: {float(vals.mean()):.0f} Pa. "
+        "Try switching the frequency: the same images give a different prediction."
+        + (" Measured stiffness is only shown for 50 Hz." if freq != 50 else ""))
+
 
 st.session_state.setdefault("page", "home")
 st.session_state.setdefault("section", "MRI")
 
 {"home": home_page,
  "background": background_page,
- "visualize": visualize_page}[st.session_state.page]()
+ "visualize": visualize_page,
+ "live": live_page}[st.session_state.page]()
