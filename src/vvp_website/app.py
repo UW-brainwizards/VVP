@@ -1,20 +1,18 @@
 """Virtual Virtual Palpation (VVP): Streamlit prototype.
 
-Run with:  streamlit run app.py
+Run with:  streamlit run app.py and Hugging Face for the live model
 """
 import csv
 from pathlib import Path
-
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
-
 from vvp.data import load_sample_volumes
 
 IMAGE_DIR = Path(__file__).parent / "images"
 MANIFEST_PATH = Path(__file__).parent / "nifti_files" / "manifest.csv"
-LIVE_DIR = Path(__file__).parent / "live_inputs"
-WEIGHTS_CANDIDATES = (Path(__file__).parent / "weights" / "vvp_resencl_fp16.pt",
+LIVE_MODEL_INPUTS = Path(__file__).parent / "live_inputs"
+WEIGHTS = (Path(__file__).parent / "weights" / "vvp_resencl_fp16.pt",
                       Path(__file__).parents[2] / "weights" / "vvp_resencl_fp16.pt")
 
 st.set_page_config(page_title="Virtual Virtual Palpation", page_icon="🧠",
@@ -186,10 +184,10 @@ def home_page():
             st.button(name, type="tertiary", key=f"toc_{name}",
                       on_click=go, args=("background", name))
     with visualize:
-        st.button("Visualize how the VVP works!", type="primary",
-                  width="stretch", on_click=go, args=("visualize",))
         st.button("Try the model yourself!", type="primary",
                   width="stretch", on_click=go, args=("live",))
+        st.button("Visualize how the VVP works!", type="primary",
+                  width="stretch", on_click=go, args=("visualize",))
 
 
 def background_page():
@@ -329,7 +327,8 @@ def visualize_page():
 
 def _hf_settings():
     """
-    This function reads the Hugging Face repo and gets id's and tokens for the weights, from env vars or Streamlit secrets.
+    Reads directly from the Hugging Face repo and gets id's and tokens for the weights.
+    An alternative to storing the weights on github which are too big.
     """
     import os
     repo, token = os.environ.get("VVP_HF_REPO"), os.environ.get("HF_TOKEN")
@@ -345,13 +344,13 @@ def _hf_settings():
 def _load_model():
     from vvp.inference import load_weights, resolve_weights
     repo, token = _hf_settings()
-    path = resolve_weights(WEIGHTS_CANDIDATES, hf_repo=repo, token=token)
+    path = resolve_weights(WEIGHTS, hf_repo=repo, token=token)
     return load_weights(path)
 
 @st.cache_data(show_spinner=False, max_entries=12)
 def _cached_inputs(participant_id, freq_hz):
     from vvp.inference import load_inputs
-    return load_inputs(LIVE_DIR, participant_id, freq_hz)
+    return load_inputs(LIVE_MODEL_INPUTS, participant_id, freq_hz)
 
 def _live_participants():
     """
@@ -365,7 +364,7 @@ def _live_participants():
     except OSError:
         pass
     ids = sorted(p.name.removesuffix("_T1_raw.nii.gz").lower().replace("_", "-")
-                 for p in LIVE_DIR.glob("*_T1_raw.nii.gz"))
+                 for p in LIVE_MODEL_INPUTS.glob("*_T1_raw.nii.gz"))
     return ids, info
 
 
@@ -432,7 +431,7 @@ def live_page():
             st.error(f"The model could not be loaded: {exc}")
             return
         from vvp.inference import predict_stiffness
-        bar = st.progress(0.0, text="Running the model (about 1-2 minutes)...")
+        bar = st.progress(0.0, text="Running the model (this takes a few minutes)...")
         st.session_state[result_key] = predict_stiffness(
             model, t1, fa, adc, freq, mask,
             progress=lambda f: bar.progress(f, text=f"Running the model... {f:.0%}"))
