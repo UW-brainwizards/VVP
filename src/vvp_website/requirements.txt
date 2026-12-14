@@ -2,4 +2,6 @@ streamlit>=1.50
 nibabel
 matplotlib
 numpy
+scikit-image
+scipy
 .

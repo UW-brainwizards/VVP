@@ -4,6 +4,7 @@ Run with:  streamlit run app.py
 """
 import csv
 from pathlib import Path
+from interactive import metrics_playground, wave_demo
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -91,6 +92,7 @@ kilopascals (kPa).
 """)
     show_image("how-mre-works.jpg",
                "The MRE process. μ is shear stiffness; ξ is damping ratio.")
+    wave_demo()
     show_image("mre-example1.jpg",
                "Anatomical MRI (left) and stiffness maps (right) with tumors")
     show_image("mre-example2.jpg",
@@ -130,6 +132,7 @@ Legacy U-Net and 0.76–0.84 for ResEncL.
 Predictions tend to be smoother than measurements, and very high or very low
 stiffness values are harder to predict.
 """)
+    metrics_playground(MANIFEST_PATH)
     st.caption("Research prototype. Not for diagnosis or clinical decisions.")
 
 
