@@ -2,6 +2,10 @@ streamlit>=1.50
 nibabel
 matplotlib
 numpy
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+dynamic-network-architectures
+huggingface_hub
 scikit-image
 scipy
 .
