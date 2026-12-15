@@ -462,9 +462,11 @@ def live_page():
     _show_slices(images, titles, ["viridis"] * len(images),
                  [(0, vmax)] * len(images), "Stiffness (Pa)")
     st.caption(
-        f"Mean predicted stiffness in the brain: {float(vals.mean()):.0f} Pa. "
-        "Try switching the frequency: the same images give a different prediction."
-        + (" Measured stiffness is only shown for 50 Hz." if freq != 50 else ""))
+        f"Average predicted stiffness in the area shown: {float(vals.mean()):.0f} Pa. "
+        "The model uses the same MRI images at both frequencies. "
+        "The brain regions shown and included in the average may differ "
+        "between 30 Hz and 50 Hz. Measured MRE is shown at 50 Hz only."
+    )
 
 
 st.session_state.setdefault("page", "home")
