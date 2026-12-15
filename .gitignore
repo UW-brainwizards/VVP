@@ -219,5 +219,9 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# Model weights
+weights/
+*.pt
+
 # Tests
 tests/.DS_Store
