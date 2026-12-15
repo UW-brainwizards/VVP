@@ -6,4 +6,6 @@ numpy
 torch
 dynamic-network-architectures
 huggingface_hub
+scikit-image
+scipy
 .
