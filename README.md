@@ -25,7 +25,7 @@ python -m streamlit run src/vvp_website/app.py
 From the repository root, start the app with live prediction enabled. `PYTHONPATH=src` makes the app use the code from your current checkout.
 
 ```bash
-OMP_NUM_THREADS=2 PYTHONPATH=src VVP_LIVE_PREDICT=1 python -m streamlit run src/vvp_website/app.py
+PYTHONPATH=src VVP_LIVE_PREDICT=1 python -m streamlit run src/vvp_website/app.py
 ```
 
 Open **Try the model yourself!** and choose a participant and frequency. For your first run, try **UDEL-0024 at 50 Hz**. Click **Predict stiffness** to see the prediction alongside the measured MRE map. The first run may need internet access to download the weights from Hugging Face. CPU inference can take a few minutes.
