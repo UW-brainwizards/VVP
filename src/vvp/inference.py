@@ -16,9 +16,10 @@ import torch.nn.functional as F
 
 FREQ_TO_IDX = {30: 0, 50: 1, 70: 2}
 LOG_RANGE = (500.0, 10000.0)
-TARGET_SHAPE = (160, 160, 160)
 PATCH = 96
-OVERLAP = 0.5
+# A single patch spans the 80-slice axis of the bundled scans.
+TARGET_SHAPE = (160, 160, PATCH)
+OVERLAP = 1 / 3
 ADC_SCALE = 3000.0
 
 RESENC_L = dict(
