@@ -28,7 +28,7 @@ Start the app with live prediction enabled:
 VVP_LIVE_PREDICT=1 python -m streamlit run src/vvp_website/app.py
 ```
 
-Open **Try the model yourself!**, select **UDEL-0024** and **50 Hz**, and click **Predict stiffness** to compare a fresh prediction with measured MRE. The first run may need internet access to download the weights from Hugging Face. CPU inference can take a few minutes.
+Open **Try the model yourself!** and choose a participant and frequency. For your first run, try **UDEL-0024 at 50 Hz**. Click **Predict stiffness** to see the prediction alongside the measured MRE map. The first run may need internet access to download the weights from Hugging Face. CPU inference can take a few minutes.
 
 ## Use the Python package
 
