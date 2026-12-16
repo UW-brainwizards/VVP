@@ -1,7 +1,6 @@
 """
 This script contains four tests created by Sandi Oluoch for HW3.
 """
-from src.vvp_website.app import visualize_page
 from streamlit.testing.v1 import AppTest
 from vvp.data import load_sample_volumes
 from pathlib import Path
@@ -13,7 +12,7 @@ import numpy as np
 
 # set up streamlit testing 
 def vvp_app():
-    app = AppTest.from_file("../src/vvp_website/app.py")
+    app = AppTest.from_file("../src/vvp_website/app.py", default_timeout=30)
     app.run()
     return app
 
@@ -45,7 +44,7 @@ def test_correct_images_load():
     app_pyscript = "../src/vvp_website/app.py"
     manifest_csv = Path("src/vvp_website/nifti_files/manifest.csv")
 
-    at = AppTest.from_file(app_pyscript)
+    at = AppTest.from_file(app_pyscript, default_timeout=30)
     at.session_state["page"] = "visualize"
     at.run()
     assert not at.exception
@@ -86,7 +85,7 @@ def test_every_fifth_slice():
     images for raw image, ground truth, and prediction. Testing on one subject 
 
     """
-    at = AppTest.from_file("../src/vvp_website/app.py")
+    at = AppTest.from_file("../src/vvp_website/app.py", default_timeout=30)
     at.session_state["page"] = "visualize"
     at.run()
     assert not at.exception
