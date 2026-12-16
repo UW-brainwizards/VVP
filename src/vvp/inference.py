@@ -68,8 +68,9 @@ def load_weights(path: str) -> ResEncFiLM:
         obj = torch.load(path, map_location="cpu", weights_only=True)
     state = obj["model_state"] if "model_state" in obj else obj
     model = ResEncFiLM()
-    state = {k: v.float() for k, v in state.items()}
     model.load_state_dict(state, strict=True)  # all 967 keys must match the lab checkpoint
+    # Free the fp16 copy now that the weights are inside the model.
+    del obj, state
     return model.eval()
 
 

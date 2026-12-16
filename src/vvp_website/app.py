@@ -5,9 +5,11 @@ Run with:  streamlit run app.py and Hugging Face for the live model
 Used LLM to help integrate live model demo for website via HuggingFace.
 """
 import csv
+import os
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).parent))
 from interactive import metrics_playground, wave_demo
-
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
@@ -19,6 +21,8 @@ LIVE_MODEL_INPUTS = Path(__file__).parent / "live_inputs"
 WEIGHTS = (Path(__file__).parent / "weights" / "vvp_resencl_fp16.pt",
                       Path(__file__).parents[2] / "weights" / "vvp_resencl_fp16.pt")
 HUGGINGFACE_REPO = "soluoch/vvp-model-resencl"
+# turn off live prediction for the model to free up memory
+LIVE_PREDICT_ENABLED = os.environ.get("VVP_LIVE_PREDICT") == "1" 
 
 st.set_page_config(page_title="Virtual Virtual Palpation", page_icon="🧠",
                    layout="centered")
@@ -337,7 +341,6 @@ def _hf_settings():
     Reads directly from the Hugging Face repo and gets id's and tokens for the weights.
     An alternative to storing the weights on github which are too big.
     """
-    import os
     repo, token = os.environ.get("VVP_HF_REPO"), os.environ.get("HF_TOKEN")
     try:
         repo = repo or st.secrets.get("VVP_HF_REPO")
@@ -430,6 +433,17 @@ def live_page():
     _show_slices([t1[:, :, z - 1], fa[:, :, z - 1], adc[:, :, z - 1]],
                  ["T1 (anatomy)", "FA (fibre direction)", "ADC (water diffusion)"],
                  ["gray", "gray", "gray"])
+    
+    # Turn off live prediction. The example images above still show, 
+    # but the model is never loaded, so the app cannot run out of memory.
+    if not LIVE_PREDICT_ENABLED:
+        st.info(
+            "Live prediction is switched off on the public website because it "
+            "needs more memory than the free hosting provides. To try it, run "
+            "the app on your own computer with the environment variable "
+            "VVP_LIVE_PREDICT=1."
+        )
+        return
 
     if st.button("Predict stiffness", type="primary", icon=":material/play_arrow:"):
         try:
