@@ -11,7 +11,8 @@ def test_smoke():
     author: melindamal
     reviewer: sandraoluoch
     category: smoke test
-    Test that the home page shows both the "Background" and "Visualize how the VVP works!" buttons.
+    Test that the home page shows both the "Background" and
+    "Visualize how the VVP works!" buttons.
     """
     labels = [b.label for b in run_app().button]
     assert "Background" in labels
@@ -37,7 +38,8 @@ def test_edge():
     author: melindamal
     reviewer: sandraoluoch
     category: edge test
-    Test that the app raises an error when it is told to open a Background section that does not exist.
+    Test that the app raises an error when it is told to open a Background
+    section that does not exist.
     """
     app = run_app()
     app.session_state["page"] = "background"

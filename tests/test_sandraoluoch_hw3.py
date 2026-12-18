@@ -73,9 +73,10 @@ def test_edge_test():
     reviewer: Melindamal
     category: edge test
 
-    Testing what happens in an edge case: when a sample's image files cannot be loaded because
-    the user inputs an incorrect subject id. An error message should pop up instead of crashing,
-    notifying the user that the participant does not exist.
+    Testing what happens in an edge case: when a sample's image files cannot be
+    loaded because the user inputs an incorrect subject id. An error message
+    should pop up instead of crashing, notifying the user that the participant
+    does not exist.
 
     """
     manifest_csv = Path("src/vvp_website/nifti_files/manifest.csv")

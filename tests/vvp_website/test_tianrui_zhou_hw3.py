@@ -26,8 +26,9 @@ def test_sample_info():
     reviewer: syp374
     category: one-shot test
 
-    This one-shot test checks if the information for sample udel-0059
-    is correctly displayed in the card when the sample is selected from the dropdown menu.
+    This one-shot test checks if the information for sample udel-0059 is
+    correctly displayed in the card when the sample is selected from the
+    dropdown menu.
     """
     app = AppTest.from_file("../../src/vvp_website/app.py", default_timeout=10)
     app.session_state["page"] = "visualize"
@@ -69,8 +70,8 @@ def test_axial_range():
     reviewer: syp374
     category: pattern test
 
-    This pattern test checks for every 4th slice in the axial range (slice 1 of 80 to slice 80 of 80)
-    is correctly displayed.
+    This pattern test checks for every 4th slice in the axial range (slice 1 of
+    80 to slice 80 of 80) is correctly displayed.
     """
     app = AppTest.from_file("../../src/vvp_website/app.py", default_timeout=10)
     app.session_state["page"] = "visualize"
