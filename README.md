@@ -64,5 +64,43 @@ PYTHONPATH="$PWD/src:$PWD" MPLBACKEND=Agg python -m pytest tests
 ```
 
 ## Team members and contributions
+- Seyoung Park: Building and deploying the Streamlit app, use cases and user stories issues, testing, linting
+- Emma Zhou
+- Sandi Oluoch
+- Melinda Ma
 
-## Generative AI use
+## Generative AI use disclosure
+
+This project used generative AI tools as a coding and writing assistant. All design decisions, the project concept, and the content direction came from the team. AI was used to help turn those decisions into code and well-formatted documents, and to help us learn tools. Details are below.
+
+**Tools used:** Claude, Codex
+
+### 1. Streamlit website (`app.py`)
+
+- **What we did ourselves:** We sketched an outline of how the website should look, decided on the use cases, user stories, and the functions the site should provide, and chose which Streamlit widget or design element to use for each section (for example, the home page, Background pages, and the Visualize page).
+- **How AI helped:** We gave the AI this structured plan, together with the Streamlit official documentation and widget gallery, and asked it to help write the Python code that connects our chosen Streamlit functions into `app.py`.
+- **How we used the result:** We ran, tested, and edited the generated code, and checked the app against our use cases.
+- **What AI did not do:** Choose the site's structure, write the educational text, or train the model. 
+
+### 2. Use cases and user stories (`use_cases.md`, `user_stories.md`, GitHub issues)
+
+- **What we did ourselves:** The team identified our users, use cases, and user stories together and typed the ideas up in class.
+- **How AI helped:** We gave the AI our brainstormed written ideas and asked it to organize and format them into well-structured Markdown documents following the course template (user story format, use case template, and component issues).
+- **Later revision:** After the website changed from our original plan, we used AI to identify which use cases in our GitHub issues we still need to fix to match the current site.
+- **Review:** Team members read and edited the revised documents before committing them.
+
+### 3. Linting with ruff
+
+- We used AI to help us better learn how ruff works and how to apply it to our code.
+- **Specific help received:**
+  - how to install ruff and which commands we ran: `ruff check .`, `ruff check --fix .`, `ruff format .`
+  - how to read ruff's output and rule codes
+  - what configuration we used: a `[tool.ruff]` section in `pyproject.toml`, rule sets selected, line length
+  - which problems ruff found and fixed in our code
+- **What we did ourselves:** We ran ruff on our own code and reviewed each change before keeping it.
+
+### Responsibility and review
+
+- The team is responsible for everything in this repository, including the AI-assisted parts.
+- All AI-generated code was run and tested by a team member, and all documentation was human reviewed, as required by our project constitution.
+- AI output was not used as a source of scientific facts without checking it against our own project notes and the papers we cite.
