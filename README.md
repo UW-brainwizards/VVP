@@ -64,8 +64,8 @@ PYTHONPATH="$PWD/src:$PWD" MPLBACKEND=Agg python -m pytest tests
 ```
 
 ## Team members and contributions
-- Seyoung Park: Building and deploying the Streamlit app, use cases and user stories issues, testing, linting
-- Emma Zhou
+- Seyoung Park: Built and deployed the initial Streamlit app, added the MRE and PSNR/SSIM demos, and revised user stories, use cases, and educational content. Wrote app tests, contributed to Ruff linting and package setup, and added the final slides.
+- Emma Zhou: Built the sample viewer and NIfTI loader, wrote viewer tests and documentation, and fixed Streamlit Cloud packaging. Reviewed and merged feature PRs, set up CI for tests, coverage, and linting.
 - Sandi Oluoch
 - Melinda Ma
 
@@ -73,12 +73,13 @@ PYTHONPATH="$PWD/src:$PWD" MPLBACKEND=Agg python -m pytest tests
 
 This project used generative AI tools as a coding and writing assistant. All design decisions, the project concept, and the content direction came from the team. AI was used to help turn those decisions into code and well-formatted documents, and to help us learn tools. Details are below.
 
-**Tools used:** Claude, Codex
+**Tools used:** Claude, ChatGPT, Codex
 
 ### 1. Streamlit website (`app.py`)
 
 - **What we did ourselves:** We sketched an outline of how the website should look, decided on the use cases, user stories, and the functions the site should provide, and chose which Streamlit widget or design element to use for each section (for example, the home page, Background pages, and the Visualize page).
 - **How AI helped:** We gave the AI this structured plan, together with the Streamlit official documentation and widget gallery, and asked it to help write the Python code that connects our chosen Streamlit functions into `app.py`.
+- **Sample viewer and data loading:** ChatGPT and Codex helped read participant metadata from the CSV manifest, load NIfTI volumes with NiBabel, and check their shapes and affines. They also helped connect the participant dropdown and axial slice slider and draft the Matplotlib plots with a shared stiffness color scale. We ran the viewer locally and checked that changing the participant or slice updated the panels.
 - **How we used the result:** We ran, tested, and edited the generated code, and checked the app against our use cases.
 - **What AI did not do:** Choose the site's structure, write the educational text, or train the model. 
 
@@ -98,6 +99,15 @@ This project used generative AI tools as a coding and writing assistant. All des
   - what configuration we used: a `[tool.ruff]` section in `pyproject.toml`, rule sets selected, line length
   - which problems ruff found and fixed in our code
 - **What we did ourselves:** We ran ruff on our own code and reviewed each change before keeping it.
+
+### 4. Deployment, CI, and test coverage
+
+- **Deployment and PR integration:** Codex helped diagnose why Streamlit Cloud could not import `vvp.data` and identify overlapping files during branch merges. We tested the merged features on Streamlit Cloud, including live prediction for UDEL-0024 at 50 Hz.
+- **CI and coverage:** We asked Codex to explain the rubric, compare automation options, and walk us through GitHub Actions. It helped draft the workflow for pytest, pytest-cov, and Ruff. We pushed the workflow and checked the logs to verify that tests and coverage ran and to identify the lint failure.
+
+### 5. Documentation and presentation
+
+ChatGPT and Codex helped draft and revise the README setup instructions, Python quick start, and live prediction walkthrough.
 
 ### Responsibility and review
 
