@@ -7,7 +7,35 @@ import nibabel as nib
 import numpy as np
 from nibabel.spatialimages import SpatialImage
 
+"""Load a participant's MRI and stiffness volumes and check alignment.
 
+Parameters
+----------
+manifest_path : pathlib.Path
+    Path to the CSV manifest containing image filenames.
+participant_id : str
+    Participant ID to find, ignoring case and surrounding whitespace.
+
+Returns
+-------
+tuple of nibabel.spatialimages.SpatialImage
+    T1 MRI, measured MRE, and predicted stiffness images, in that order.
+
+Raises
+------
+FileNotFoundError
+    If the manifest or an image file is missing.
+ValueError
+    If required columns or the participant are missing, T1 is not 3D,
+    or the image shapes or spatial transforms do not match.
+nibabel.filebasedimages.ImageFileError
+    If a NIfTI image cannot be read.
+
+Notes
+-----
+Side Effects
+    Reads the CSV manifest and image files. Does not modify them.
+"""
 def load_sample_volumes(
     manifest_path: Path, participant_id: str
 ) -> tuple[SpatialImage, SpatialImage, SpatialImage]:
