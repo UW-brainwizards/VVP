@@ -134,7 +134,10 @@ def metrics_playground(manifest_path):
     fig, axes = plt.subplots(1, 2, figsize=(8, 4))
     try:
         for ax, img, title in zip(
-            axes, (reference, degraded), ("Measured MRE", "Degraded copy")
+            axes,
+            (reference, degraded),
+            ("Measured MRE", "Degraded copy"),
+            strict=True,
         ):
             ax.imshow(
                 img,
