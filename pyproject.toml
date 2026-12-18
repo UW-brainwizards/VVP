@@ -10,7 +10,7 @@ authors = [
     {name = "Seyoung Park", email = "syp374@uw.edu"},
     {name = "Melinda Ma", email = "mm206@uw.edu"},
     {name = "Emma Zhou", email = "tianrz5@uw.edu"},
-    {name = "Sandra Oluoch", email = "soluoch@uw.edu"}
+    {name = "Sandra Oluoch", email = "soluoch@uw.edu"},
 ]
 description = "Using Deep Learning Models to Predict Brain Tissue Stiffness Maps from MRI and MR Elastography"
 readme = "README.md"
@@ -32,6 +32,16 @@ inference = [
     "dynamic-network-architectures",
     "huggingface-hub",
 ]
+website = [
+    "streamlit>=1.50",
+    "matplotlib",
+    "scikit-image",
+    "scipy",
+]
+
+[project.urls]
+Homepage = "https://github.com/UW-brainwizards/VVP"
+Issues = "https://github.com/UW-brainwizards/VVP/issues"
 
 [tool.setuptools_scm]
 
@@ -39,6 +49,27 @@ inference = [
 where = ["src"]
 include = ["vvp", "vvp.*"]
 
-[project.urls]
-Homepage = "https://github.com/UW-brainwizards/VVP"
-Issues = "https://github.com/UW-brainwizards/VVP/issues"
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+src = ["src", "src/vvp_website"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "W",
+    "F",
+    "I",
+    "N",
+    "D",
+    "UP",
+    "B",
+    "SIM",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "N999"]
+
