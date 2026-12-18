@@ -1,17 +1,20 @@
-"""Code for running the model on the VVP website. Since the model checkpoint path is too big for
-GitHub (>100GB), I used an LLM to help come up with an alternative way of getting the model on
-the website using Hugging Face.
+"""Run the VVP stiffness model on the website.
+
+Since the model checkpoint is too big for GitHub (>100GB), I used an LLM to help
+come up with an alternative way of getting the model on the website using
+Hugging Face.
 """
 
 from __future__ import annotations
 
 import gzip
 import io
+import os
+from pathlib import Path
 
 import numpy as np
 import torch
-import torch.nn as nn
-import torch.nn.functional as F
+from torch import nn
 
 FREQ_TO_IDX = {30: 0, 50: 1, 70: 2}
 LOG_RANGE = (500.0, 10000.0)
@@ -40,8 +43,17 @@ class ResEncFiLM(nn.Module):
     """ResEnc-L U-Net with a constant frequency channel and per-decoder-stage FiLM."""
 
     def __init__(self, in_channels=3, num_freqs=3, emb_dim=32):
+        """Build the network.
+
+        Args:
+            in_channels: Number of image channels (T1, FA and ADC).
+            num_freqs: Number of MRE vibration frequencies the model supports.
+            emb_dim: Size of the frequency embedding that feeds the FiLM layers.
+        """
         super().__init__()
-        from dynamic_network_architectures.architectures.unet import ResidualEncoderUNet
+        from dynamic_network_architectures.architectures.unet import (
+            ResidualEncoderUNet,
+        )
 
         self.num_freqs = num_freqs
         self.net = ResidualEncoderUNet(
@@ -55,6 +67,15 @@ class ResEncFiLM(nn.Module):
         self.film_layers = nn.ModuleList(nn.Linear(emb_dim, 2 * c) for c in chans)
 
     def forward(self, x, freq_idx):
+        """Predict a stiffness patch for a batch of image patches.
+
+        Args:
+            x: Input patches shaped [batch, channels, D, H, W].
+            freq_idx: Frequency index (see FREQ_TO_IDX) for each item in the batch.
+
+        Returns:
+            The predicted patch in normalised log-stiffness units.
+        """
         f = freq_idx.to(x.dtype) / max(self.num_freqs - 1, 1) * 2.0 - 1.0
         f = f.view(-1, 1, 1, 1, 1).expand(x.shape[0], 1, *x.shape[2:])
         x = torch.cat([x, f], dim=1)
@@ -71,7 +92,16 @@ class ResEncFiLM(nn.Module):
 
 
 def load_weights(path: str) -> ResEncFiLM:
-    """Load the exported weights file (plain ``model_state`` dict, optionally fp16 / .gz)."""
+    """Load the exported weights file.
+
+    The file is a plain ``model_state`` dict, optionally fp16 and/or gzipped.
+
+    Args:
+        path: Path to the weights file (``.gz`` files are decompressed).
+
+    Returns:
+        The model with the weights loaded, in eval mode.
+    """
     if path.endswith(".gz"):
         with gzip.open(path, "rb") as fh:
             obj = torch.load(
@@ -79,11 +109,10 @@ def load_weights(path: str) -> ResEncFiLM:
             )
     else:
         obj = torch.load(path, map_location="cpu", weights_only=True)
-    state = obj["model_state"] if "model_state" in obj else obj
+    state = obj.get("model_state", obj)
     model = ResEncFiLM()
-    model.load_state_dict(
-        state, strict=True
-    )  # all 967 keys must match the lab checkpoint
+    # All 967 keys must match the lab checkpoint.
+    model.load_state_dict(state, strict=True)
     # Free the fp16 copy now that the weights are inside the model.
     del obj, state
     return model.eval()
@@ -93,6 +122,14 @@ def load_weights(path: str) -> ResEncFiLM:
 
 
 def normalize_t1(t1: np.ndarray) -> np.ndarray:
+    """Scale a T1 image by its 99th percentile of non-zero voxels.
+
+    Args:
+        t1: Raw T1 volume.
+
+    Returns:
+        The T1 volume scaled and clipped to the range [0, 1].
+    """
     nz = t1[t1 > 0]
     p = float(np.quantile(nz, 0.99)) if nz.size else 1.0
     p = p if p > 0 else 1.0
@@ -100,7 +137,16 @@ def normalize_t1(t1: np.ndarray) -> np.ndarray:
 
 
 def preprocess(t1: np.ndarray, fa: np.ndarray, adc: np.ndarray) -> torch.Tensor:
-    """Raw MRE-space T1, FA, ADC (same shape, ADC in mm^2/s as in the dataset) -> [1,3,D,H,W]."""
+    """Stack and rescale the three input images into one model-ready tensor.
+
+    Args:
+        t1: Raw MRE-space T1 volume.
+        fa: Fractional anisotropy volume, same shape as ``t1``.
+        adc: ADC volume (mm^2/s as in the dataset), same shape as ``t1``.
+
+    Returns:
+        A float32 tensor shaped [1, 3, D, H, W].
+    """
     x = np.stack(
         [normalize_t1(t1), np.clip(fa, 0, 1), np.clip(adc / ADC_SCALE, 0, 1.5)], 0
     )
@@ -108,16 +154,36 @@ def preprocess(t1: np.ndarray, fa: np.ndarray, adc: np.ndarray) -> torch.Tensor:
 
 
 def pad_to(x: torch.Tensor, shape=TARGET_SHAPE) -> torch.Tensor:
-    D, H, W = x.shape[-3:]
-    pd, ph, pw = (max(0, t - s) for t, s in zip(shape, (D, H, W)))
-    return F.pad(
+    """Zero-pad the last three dimensions of a tensor up to a target shape.
+
+    Args:
+        x: Tensor whose last three dimensions are (D, H, W).
+        shape: Target (D, H, W). Dimensions already larger are left unchanged.
+
+    Returns:
+        The tensor with its content centred in the padded volume.
+    """
+    depth, height, width = x.shape[-3:]
+    pd, ph, pw = (
+        max(0, t - s) for t, s in zip(shape, (depth, height, width), strict=True)
+    )
+    return nn.functional.pad(
         x, (pw // 2, pw - pw // 2, ph // 2, ph - ph // 2, pd // 2, pd - pd // 2)
     )
 
 
 def unpad(vol: np.ndarray, orig_shape) -> np.ndarray:
+    """Crop a padded volume back to its original shape.
+
+    Args:
+        vol: Padded volume.
+        orig_shape: The (D, H, W) shape before padding.
+
+    Returns:
+        The centre crop of ``vol`` with shape ``orig_shape``.
+    """
     sl = []
-    for o, t in zip(orig_shape, vol.shape):
+    for o, t in zip(orig_shape, vol.shape, strict=True):
         p0 = (t - o) // 2
         sl.append(slice(p0, p0 + o))
     return vol[tuple(sl)]
@@ -151,20 +217,33 @@ def predict_stiffness(
     mask: np.ndarray | None = None,
     progress=None,
 ) -> np.ndarray:
-    """Return stiffness in Pa on the input grid (zero outside ``mask``)."""
+    """Predict a stiffness map for one subject using overlapping patches.
+
+    Args:
+        model: The loaded model (see ``load_weights``).
+        t1: Raw T1 volume.
+        fa: Fractional anisotropy volume.
+        adc: ADC volume.
+        freq_hz: MRE vibration frequency, one of 30, 50 or 70.
+        mask: Optional volume; stiffness is set to zero where it is <= 0.5.
+        progress: Optional callback called with the fraction done (0 to 1).
+
+    Returns:
+        Stiffness in Pa on the input grid (zero outside ``mask``).
+    """
     orig = t1.shape
     x = pad_to(preprocess(t1, fa, adc))
     idx = torch.tensor([FREQ_TO_IDX[freq_hz]])
-    D, H, W = x.shape[-3:]
+    depth, height, width = x.shape[-3:]
     step = max(1, int(round(PATCH * (1 - OVERLAP))))
     w = _gauss(PATCH)
-    out = torch.zeros(1, 1, D, H, W)
-    norm = torch.zeros(1, 1, D, H, W)
+    out = torch.zeros(1, 1, depth, height, width)
+    norm = torch.zeros(1, 1, depth, height, width)
     starts = [
         (d, h, c)
-        for d in _starts(D, PATCH, step)
-        for h in _starts(H, PATCH, step)
-        for c in _starts(W, PATCH, step)
+        for d in _starts(depth, PATCH, step)
+        for h in _starts(height, PATCH, step)
+        for c in _starts(width, PATCH, step)
     ]
     for i, (d, h, c) in enumerate(starts):
         sl = (..., slice(d, d + PATCH), slice(h, h + PATCH), slice(c, c + PATCH))
@@ -187,11 +266,20 @@ def predict_stiffness(
 def load_inputs(live_dir, participant_id: str, freq_hz: int):
     """Load one example subject's raw T1, FA, ADC and MRE mask for ``freq_hz``.
 
-    Files are named like ``UDEL_0059_T1_raw.nii.gz`` and ``UDEL_0059_mask_50Hz.nii.gz``.
-    ``participant_id`` may be given as ``udel-0059``. Returns float32 arrays (t1, fa, adc, mask).
-    """
-    from pathlib import Path
+    Files are named like ``UDEL_0059_T1_raw.nii.gz`` and
+    ``UDEL_0059_mask_50Hz.nii.gz``.
 
+    Args:
+        live_dir: Folder containing the example input files.
+        participant_id: Subject id, e.g. ``UDEL_0059`` or ``udel-0059``.
+        freq_hz: MRE vibration frequency, used to pick the mask file.
+
+    Returns:
+        Float32 arrays ``(t1, fa, adc, mask)``.
+
+    Raises:
+        FileNotFoundError: If one of the input files is missing.
+    """
     import nibabel as nib
 
     stem = participant_id.strip().upper().replace("-", "_")
@@ -212,18 +300,29 @@ def resolve_weights(
     filename: str = "vvp_resencl_fp16.pt",
     token: str | None = None,
 ) -> str:
-    """Path to the weights: an existing local file, else download from a Hugging Face repo."""
-    import os
-    from pathlib import Path
+    """Find the model weights: a local file if one exists, else Hugging Face.
 
+    Args:
+        local_candidates: Local paths to try, after the ``VVP_WEIGHTS`` variable.
+        hf_repo: Hugging Face model repo id to download from if no local file exists.
+        filename: Name of the weights file inside the Hugging Face repo.
+        token: Optional Hugging Face access token.
+
+    Returns:
+        Path to the weights file.
+
+    Raises:
+        FileNotFoundError: If there is no local file and no ``hf_repo`` is given.
+    """
     env = os.environ.get("VVP_WEIGHTS")
     for c in ([env] if env else []) + list(local_candidates):
         if c and Path(c).exists():
             return str(c)
     if not hf_repo:
         raise FileNotFoundError(
-            "Model weights not found. Put vvp_resencl_fp16.pt in a 'weights' folder, set VVP_WEIGHTS, "
-            "or set VVP_HF_REPO to a Hugging Face model repo that contains it."
+            "Model weights not found. Put vvp_resencl_fp16.pt in a 'weights' "
+            "folder, set VVP_WEIGHTS, or set VVP_HF_REPO to a Hugging Face "
+            "model repo that contains it."
         )
     from huggingface_hub import hf_hub_download
 
