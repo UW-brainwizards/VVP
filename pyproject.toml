@@ -26,7 +26,18 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 
+[project.optional-dependencies]
+inference = [
+    "torch>=2.0",
+    "dynamic-network-architectures",
+    "huggingface-hub",
+]
+
 [tool.setuptools_scm]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["vvp", "vvp.*"]
 
 [project.urls]
 Homepage = "https://github.com/UW-brainwizards/VVP"
