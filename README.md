@@ -1,4 +1,4 @@
-# Virtual Virtual Palpation (VVP)
+# Virtual Virtual Palpation (VVP) Test branch
 
 VVP is an educational app for students, educators, and researchers exploring brain stiffness. It brings together MRI, stiffness maps from magnetic resonance elastography (MRE), and deep learning predictions.
 
