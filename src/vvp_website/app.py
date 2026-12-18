@@ -33,14 +33,48 @@ st.set_page_config(
     page_title="Virtual Virtual Palpation", page_icon="🧠", layout="centered"
 )
 
+"""Set the active page and optionally the background section.
 
+Parameters
+----------
+page : str
+    Page key to display.
+section : str or None, optional
+    Background section to select. Defaults to None.
+
+Returns
+-------
+None
+
+Notes
+-----
+Side Effects
+    Updates Streamlit session state.
+"""
 def go(page, section=None):
     """Switch pages (used as a button callback)."""
     st.session_state.page = page
     if section:
         st.session_state.section = section
 
+"""Display an image or a notice if the file is missing.
 
+Parameters
+----------
+filename : str
+    Image filename relative to IMAGE_DIR.
+caption : str
+    Caption displayed below the image.
+
+Returns
+-------
+None
+
+Notes
+-----
+Side Effects
+    Displays an image or an informational message in Streamlit.
+"""
 def show_image(filename, caption):
     """Show an image from images/, or a notice if it is missing."""
     path = IMAGE_DIR / filename
@@ -49,7 +83,22 @@ def show_image(filename, caption):
     else:
         st.info(f"Image not found: images/{filename}")
 
+"""Add a button that navigates to the home page.
 
+Parameters
+----------
+key : str
+    Unique Streamlit widget key.
+
+Returns
+-------
+None
+
+Notes
+-----
+Side Effects
+    Adds a button to the page. Clicking it updates the active page.
+"""
 def back_button(key):
     """Show a 'Back to home' button that returns to the home page."""
     st.button(
@@ -60,7 +109,17 @@ def back_button(key):
         args=("home",),
     )
 
+"""Display educational content about MRI.
 
+Returns
+-------
+None
+
+Notes
+-----
+Side Effects
+    Adds text, tables, headings, and images to the Streamlit page.
+"""
 def mri_section():
     """Render the 'What is MRI?' background section."""
     st.header("What is MRI?")
@@ -97,7 +156,17 @@ pictures of soft tissue using a strong magnet and radio waves.
 """)
     show_image("dwi-and-adc.jpg", "Diffusion-weighted images and ADC maps")
 
+"""Display educational content about magnetic resonance elastography.
 
+Returns
+-------
+None
+
+Notes
+-----
+Side Effects
+    Adds text, images, and a warning to the Streamlit page.
+"""
 def mre_section():
     """Render the 'What is MRE?' background section."""
     st.header("What is MRE?")
@@ -128,7 +197,17 @@ kilopascals (kPa).
         "widely available, so datasets are small."
     )
 
+"""Display educational content about deep learning and stiffness prediction.
 
+Returns
+-------
+None
+
+Notes
+-----
+Side Effects
+    Adds text, images, and captions to the Streamlit page.
+"""
 def deep_learning_section():
     """Render the 'How is deep learning applied?' section."""
     st.header("How is deep learning applied?")
@@ -165,7 +244,17 @@ stiffness values are harder to predict.
     metrics_playground(MANIFEST_PATH)
     st.caption("Research prototype. Not for diagnosis or clinical decisions.")
 
+"""Display educational content about brain anatomy.
 
+Returns
+-------
+None
+
+Notes
+-----
+Side Effects
+    Adds text, a table, and images to the Streamlit page.
+"""
 def anatomy_section():
     """Render the 'Basic brain anatomy' section."""
     st.header("Basic brain anatomy")
@@ -196,7 +285,17 @@ SECTIONS = {
     "Brain anatomy": anatomy_section,
 }
 
+"""Display the home page and navigation buttons.
 
+Returns
+-------
+None
+
+Notes
+-----
+Side Effects
+    Adds page content and buttons to Streamlit. Button clicks change pages.
+"""
 def home_page():
     """Render the home page with links to each part of the site."""
     st.title("Virtual Virtual Palpation")
@@ -242,7 +341,18 @@ def home_page():
             args=("visualize",),
         )
 
+"""Display the background page and selected educational section.
 
+Returns
+-------
+None
+
+Notes
+-----
+Side Effects
+    Reads and updates Streamlit session state and displays page content.
+    May rerun the app when the selected section changes.
+"""
 def background_page():
     """Render the Background page with its section selector."""
     back_button("back_top")
@@ -261,7 +371,18 @@ def background_page():
     st.divider()
     back_button("back_bottom")
 
+"""Display a participant's MRI and stiffness slices.
 
+Returns
+-------
+None
+
+Notes
+-----
+Side Effects
+    Reads the manifest and NIfTI files, displays Streamlit widgets and
+    plots, and creates and closes a Matplotlib figure.
+"""
 def visualize_page():
     """Display the selected participant's axial slice.
 
