@@ -1,13 +1,12 @@
-"""
-Code for running the model on the VVP website. Since the model checkpoint path is too big for
+"""Code for running the model on the VVP website. Since the model checkpoint path is too big for
 GitHub (>100GB), I used an LLM to help come up with an alternative way of getting the model on
 the website using Hugging Face.
 """
+
 from __future__ import annotations
 
 import gzip
 import io
-from typing import Optional
 
 import numpy as np
 import torch
@@ -22,11 +21,18 @@ OVERLAP = 0.5
 ADC_SCALE = 3000.0
 
 RESENC_L = dict(
-    n_stages=6, features_per_stage=[32, 64, 128, 256, 320, 320],
-    conv_op=nn.Conv3d, kernel_sizes=3, strides=[1, 2, 2, 2, 2, 2],
-    n_blocks_per_stage=[1, 3, 4, 6, 6, 6], n_conv_per_stage_decoder=[1, 1, 1, 1, 1],
-    conv_bias=True, norm_op=nn.InstanceNorm3d, norm_op_kwargs={"eps": 1e-5, "affine": True},
-    nonlin=nn.LeakyReLU, nonlin_kwargs={"inplace": True},
+    n_stages=6,
+    features_per_stage=[32, 64, 128, 256, 320, 320],
+    conv_op=nn.Conv3d,
+    kernel_sizes=3,
+    strides=[1, 2, 2, 2, 2, 2],
+    n_blocks_per_stage=[1, 3, 4, 6, 6, 6],
+    n_conv_per_stage_decoder=[1, 1, 1, 1, 1],
+    conv_bias=True,
+    norm_op=nn.InstanceNorm3d,
+    norm_op_kwargs={"eps": 1e-5, "affine": True},
+    nonlin=nn.LeakyReLU,
+    nonlin_kwargs={"inplace": True},
 )
 
 
@@ -36,9 +42,14 @@ class ResEncFiLM(nn.Module):
     def __init__(self, in_channels=3, num_freqs=3, emb_dim=32):
         super().__init__()
         from dynamic_network_architectures.architectures.unet import ResidualEncoderUNet
+
         self.num_freqs = num_freqs
-        self.net = ResidualEncoderUNet(input_channels=in_channels + 1, num_classes=1,
-                                       deep_supervision=False, **RESENC_L)
+        self.net = ResidualEncoderUNet(
+            input_channels=in_channels + 1,
+            num_classes=1,
+            deep_supervision=False,
+            **RESENC_L,
+        )
         self.freq_emb = nn.Embedding(num_freqs, emb_dim)
         chans = RESENC_L["features_per_stage"][::-1][1:]
         self.film_layers = nn.ModuleList(nn.Linear(emb_dim, 2 * c) for c in chans)
@@ -63,18 +74,23 @@ def load_weights(path: str) -> ResEncFiLM:
     """Load the exported weights file (plain ``model_state`` dict, optionally fp16 / .gz)."""
     if path.endswith(".gz"):
         with gzip.open(path, "rb") as fh:
-            obj = torch.load(io.BytesIO(fh.read()), map_location="cpu", weights_only=True)
+            obj = torch.load(
+                io.BytesIO(fh.read()), map_location="cpu", weights_only=True
+            )
     else:
         obj = torch.load(path, map_location="cpu", weights_only=True)
     state = obj["model_state"] if "model_state" in obj else obj
     model = ResEncFiLM()
-    model.load_state_dict(state, strict=True)  # all 967 keys must match the lab checkpoint
+    model.load_state_dict(
+        state, strict=True
+    )  # all 967 keys must match the lab checkpoint
     # Free the fp16 copy now that the weights are inside the model.
     del obj, state
     return model.eval()
 
 
 # ---------- pre / post-processing (same maths as the lab dataloader) ----------
+
 
 def normalize_t1(t1: np.ndarray) -> np.ndarray:
     nz = t1[t1 > 0]
@@ -85,14 +101,18 @@ def normalize_t1(t1: np.ndarray) -> np.ndarray:
 
 def preprocess(t1: np.ndarray, fa: np.ndarray, adc: np.ndarray) -> torch.Tensor:
     """Raw MRE-space T1, FA, ADC (same shape, ADC in mm^2/s as in the dataset) -> [1,3,D,H,W]."""
-    x = np.stack([normalize_t1(t1), np.clip(fa, 0, 1), np.clip(adc / ADC_SCALE, 0, 1.5)], 0)
+    x = np.stack(
+        [normalize_t1(t1), np.clip(fa, 0, 1), np.clip(adc / ADC_SCALE, 0, 1.5)], 0
+    )
     return torch.from_numpy(x.astype(np.float32))[None]
 
 
 def pad_to(x: torch.Tensor, shape=TARGET_SHAPE) -> torch.Tensor:
     D, H, W = x.shape[-3:]
     pd, ph, pw = (max(0, t - s) for t, s in zip(shape, (D, H, W)))
-    return F.pad(x, (pw // 2, pw - pw // 2, ph // 2, ph - ph // 2, pd // 2, pd - pd // 2))
+    return F.pad(
+        x, (pw // 2, pw - pw // 2, ph // 2, ph - ph // 2, pd // 2, pd - pd // 2)
+    )
 
 
 def unpad(vol: np.ndarray, orig_shape) -> np.ndarray:
@@ -122,8 +142,15 @@ def _gauss(patch):
 
 
 @torch.no_grad()
-def predict_stiffness(model: ResEncFiLM, t1, fa, adc, freq_hz: int = 50,
-                      mask: Optional[np.ndarray] = None, progress=None) -> np.ndarray:
+def predict_stiffness(
+    model: ResEncFiLM,
+    t1,
+    fa,
+    adc,
+    freq_hz: int = 50,
+    mask: np.ndarray | None = None,
+    progress=None,
+) -> np.ndarray:
     """Return stiffness in Pa on the input grid (zero outside ``mask``)."""
     orig = t1.shape
     x = pad_to(preprocess(t1, fa, adc))
@@ -133,8 +160,12 @@ def predict_stiffness(model: ResEncFiLM, t1, fa, adc, freq_hz: int = 50,
     w = _gauss(PATCH)
     out = torch.zeros(1, 1, D, H, W)
     norm = torch.zeros(1, 1, D, H, W)
-    starts = [(d, h, c) for d in _starts(D, PATCH, step) for h in _starts(H, PATCH, step)
-              for c in _starts(W, PATCH, step)]
+    starts = [
+        (d, h, c)
+        for d in _starts(D, PATCH, step)
+        for h in _starts(H, PATCH, step)
+        for c in _starts(W, PATCH, step)
+    ]
     for i, (d, h, c) in enumerate(starts):
         sl = (..., slice(d, d + PATCH), slice(h, h + PATCH), slice(c, c + PATCH))
         y = model(x[sl], idx)
@@ -152,14 +183,17 @@ def predict_stiffness(model: ResEncFiLM, t1, fa, adc, freq_hz: int = 50,
 
 # ---------- website helpers ----------
 
+
 def load_inputs(live_dir, participant_id: str, freq_hz: int):
     """Load one example subject's raw T1, FA, ADC and MRE mask for ``freq_hz``.
 
     Files are named like ``UDEL_0059_T1_raw.nii.gz`` and ``UDEL_0059_mask_50Hz.nii.gz``.
     ``participant_id`` may be given as ``udel-0059``. Returns float32 arrays (t1, fa, adc, mask).
     """
-    import nibabel as nib
     from pathlib import Path
+
+    import nibabel as nib
+
     stem = participant_id.strip().upper().replace("-", "_")
     d = Path(live_dir)
 
@@ -172,11 +206,16 @@ def load_inputs(live_dir, participant_id: str, freq_hz: int):
     return ld("T1_raw"), ld("FA"), ld("ADC"), ld(f"mask_{freq_hz}Hz")
 
 
-def resolve_weights(local_candidates=(), hf_repo: Optional[str] = None,
-                    filename: str = "vvp_resencl_fp16.pt", token: Optional[str] = None) -> str:
+def resolve_weights(
+    local_candidates=(),
+    hf_repo: str | None = None,
+    filename: str = "vvp_resencl_fp16.pt",
+    token: str | None = None,
+) -> str:
     """Path to the weights: an existing local file, else download from a Hugging Face repo."""
     import os
     from pathlib import Path
+
     env = os.environ.get("VVP_WEIGHTS")
     for c in ([env] if env else []) + list(local_candidates):
         if c and Path(c).exists():
@@ -184,6 +223,8 @@ def resolve_weights(local_candidates=(), hf_repo: Optional[str] = None,
     if not hf_repo:
         raise FileNotFoundError(
             "Model weights not found. Put vvp_resencl_fp16.pt in a 'weights' folder, set VVP_WEIGHTS, "
-            "or set VVP_HF_REPO to a Hugging Face model repo that contains it.")
+            "or set VVP_HF_REPO to a Hugging Face model repo that contains it."
+        )
     from huggingface_hub import hf_hub_download
+
     return hf_hub_download(repo_id=hf_repo, filename=filename, token=token)

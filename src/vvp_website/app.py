@@ -14,8 +14,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
-from interactive import metrics_playground, wave_demo
 
+from interactive import metrics_playground, wave_demo
 from vvp.data import load_sample_volumes
 
 IMAGE_DIR = Path(__file__).parent / "images"

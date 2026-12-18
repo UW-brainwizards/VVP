@@ -3,12 +3,14 @@
 
 from streamlit.testing.v1 import AppTest
 
+
 # Using the AppTest package from Streamlit:
 def start_app():
     """Open the app, just like the user visiting the website."""
     app = AppTest.from_file("../../src/vvp_website/app.py", default_timeout=30)
     app.run()
     return app
+
 
 # Smoke Test
 def test_smoke():
@@ -19,7 +21,8 @@ def test_smoke():
     what's being tested: Does the app open without crashing?
     """
     app = start_app()
-    assert not app.exception  
+    assert not app.exception
+
 
 # One-Shot Test
 def test_one_shot():
@@ -31,6 +34,7 @@ def test_one_shot():
     """
     app = start_app()
     assert app.title[0].value == "Virtual Virtual Palpation"
+
 
 # Edge Test
 def test_edge():
@@ -46,6 +50,7 @@ def test_edge():
     app.run()
     assert app.exception  # expecting an error here
     assert "not_a_page" in app.exception[0].message
+
 
 # Patterns Test
 def test_pattern():

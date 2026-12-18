@@ -31,3 +31,27 @@ classifiers = [
 [project.urls]
 Homepage = "https://github.com/UW-brainwizards/VVP"
 Issues = "https://github.com/UW-brainwizards/VVP/issues"
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+src = ["src", "src/vvp_website"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort (import sorting)
+    "N",   # pep8-naming
+    "D",   # pydocstyle (docstrings)
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "SIM", # flake8-simplify
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "N999"]

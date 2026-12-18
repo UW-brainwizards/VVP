@@ -1,5 +1,6 @@
 from streamlit.testing.v1 import AppTest
 
+
 # Emmma
 # - smoke test
 def test_visualize_page():
@@ -16,6 +17,7 @@ def test_visualize_page():
 
     assert not app.exception
     assert not app.error
+
 
 # - one-shot test
 def test_sample_info():
@@ -39,6 +41,7 @@ def test_sample_info():
     assert "**Age:** 25 years" in card_text
     assert "**Sex:** Female" in card_text
 
+
 # - edge test
 def test_last_axial_slice():
     """
@@ -58,6 +61,7 @@ def test_last_axial_slice():
     assert not app.exception
     assert any(caption.value == "Slice 80 of 80" for caption in app.caption)
 
+
 # - pattern test
 def test_axial_range():
     """
@@ -76,5 +80,3 @@ def test_axial_range():
         app.slider[0].set_value(i).run()
         assert not app.exception
         assert any(caption.value == f"Slice {i} of 80" for caption in app.caption)
-
-
