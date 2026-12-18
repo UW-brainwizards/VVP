@@ -2,6 +2,17 @@
 
 VVP is an educational app for students, educators, and researchers exploring brain stiffness. It brings together MRI, stiffness maps from magnetic resonance elastography (MRE), and deep learning predictions.
 
+## Datasets Used
+
+For this project we used two datasets from the University of Delaware (UDEL) and Washington University Saint Louis (WUSTL). UDEL dataset had 75 participants ranging from ages 14-75 and the WUSTL dataset had 97 participants ranging from ages 20-79. Both datasets included T1-weighted MRIs and Fractional Anisotropy (FA) and Apparent Coefficient (ADC) maps derived from Diffusion Tensor Imaging (DTI) along with demographic info (age and sex). The UDEL dataset had MRE stiffness maps measured at 30 Hz and 50 Hz which were used as ground truth labels to train the model. 
+
+Both datasets can be found and downloaded from the Brain Biomechanics Imaging Resources (BBIR) repository: 
+<br>https://www.nitrc.org/projects/bbir
+
+<br>Relevant paper: 
+<br>MR Imaging of Human Brain Mechanics In Vivo: New Measurements to Facilitate the Development of Computational Models of Brain Injury https://link.springer.com/article/10.1007/s10439-021-02820-0 
+
+
 ## Try the app online
 
 Open the [VVP demo](https://vvp-brain.streamlit.app/) to get started.
@@ -108,6 +119,15 @@ This project used generative AI tools as a coding and writing assistant. All des
 ### 5. Documentation and presentation
 
 ChatGPT and Codex helped draft and revise the README setup instructions, Python quick start, and live prediction walkthrough.
+
+### 6. Hosting the Model on the website via HuggingFace
+
+A main goal for our website was to successfully host the VVP deep learning model on the website so users could run predictions themselves on provided T1w MRI data from the UDEL and WUSTL datasets. Claude was used to convert the model weights to half precision (about 205 MB) and to set up a public Hugging Face repository for them, since the file was too large for GitHub's 100 MB file limit. The Streamlitwebsite downloads the weights from that repository when a prediction is requested.
+
+
+### 7. Troubleshooting Website Crash due to Memory Issues from Running Live VVP model
+
+We quickly realized that the model would crash the website when the "Predict stiffness" button was clicked. Since we are on the free version of Streamlit, we are limited by a strict Memory usage cap. Claude was used to lower the memory used when loading the weights and switch the live prediction off on the public site by default. Live prediction still works when the app is run locally with the environment variable VVP_LIVE_PREDICT=1. If the website is accessed via url, the users see the input images and a message explaining this.
 
 ### Responsibility and review
 
