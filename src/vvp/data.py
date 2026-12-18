@@ -76,7 +76,8 @@ def load_sample_volumes(
 
     sample_dir = manifest_path.parent
     t1 = nib.load(sample_dir / row["t1"])
-    measured = nib.load(sample_dir / row["ground_truth"])
+    ground_truth = (row["ground_truth"] or "").strip()
+    measured = nib.load(sample_dir / ground_truth) if ground_truth else None
     predicted = nib.load(sample_dir / row["prediction"])
 
     if len(t1.shape) != 3:
@@ -85,6 +86,8 @@ def load_sample_volumes(
         raise ValueError("T1 MRI affine contains invalid values.")
 
     for label, image in (("Measured MRE", measured), ("Prediction", predicted)):
+        if image is None:
+            continue
         if image.shape != t1.shape:
             raise ValueError(f"{label} shape {image.shape} differs from T1 {t1.shape}.")
         if not np.isfinite(image.affine).all():
