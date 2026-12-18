@@ -1,14 +1,18 @@
 """
 This script contains four tests created by Sandi Oluoch for HW3.
 """
-from streamlit.testing.v1 import AppTest
-from vvp.data import load_sample_volumes
 from pathlib import Path
+
+import matplotlib
 import pandas as pd
 import pytest
-import matplotlib
+from streamlit.testing.v1 import AppTest
+
+from vvp.data import load_sample_volumes
+
 matplotlib.use("Agg")
 import numpy as np
+
 
 # set up streamlit testing 
 def vvp_app():
