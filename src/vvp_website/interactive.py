@@ -1,4 +1,5 @@
 """Interactive learning components for the VVP Streamlit app."""
+
 import csv
 from pathlib import Path
 
@@ -51,10 +52,12 @@ def wave_demo():
         "waves**. Change the stiffness and vibration frequency and watch the "
         "wavelength change."
     )
-    stiffness = st.slider("Tissue stiffness (kPa)", 0.5, 5.0, 2.0, 0.1,
-                          key="wave_stiffness")
-    frequency = st.select_slider("Vibration frequency (Hz)", [30, 50, 70],
-                                 value=50, key="wave_frequency")
+    stiffness = st.slider(
+        "Tissue stiffness (kPa)", 0.5, 5.0, 2.0, 0.1, key="wave_stiffness"
+    )
+    frequency = st.select_slider(
+        "Vibration frequency (Hz)", [30, 50, 70], value=50, key="wave_frequency"
+    )
 
     wavelength = shear_wavelength_mm(stiffness, frequency)
     x = np.linspace(0, 150, 600)  # millimeters
@@ -82,9 +85,7 @@ def _reference_slice(manifest_path, participant_id):
     """Load the middle axial slice of the measured MRE map as an array."""
     _, measured, _ = load_sample_volumes(Path(manifest_path), participant_id)
     index = measured.shape[2] // 2
-    return np.nan_to_num(
-        np.asarray(measured.dataobj[:, :, index], dtype=float).T
-    )
+    return np.nan_to_num(np.asarray(measured.dataobj[:, :, index], dtype=float).T)
 
 
 def metrics_playground(manifest_path):
@@ -119,8 +120,9 @@ def metrics_playground(manifest_path):
         return
 
     blur = st.slider("Smoothing (blur)", 0.0, 5.0, 0.0, 0.5, key="mp_blur")
-    noise = st.slider("Noise (fraction of stiffness range)", 0.0, 0.3, 0.0,
-                      0.01, key="mp_noise")
+    noise = st.slider(
+        "Noise (fraction of stiffness range)", 0.0, 0.3, 0.0, 0.01, key="mp_noise"
+    )
 
     rng = np.random.default_rng(0)  # fixed seed: noise pattern stays stable
     degraded = gaussian_filter(reference, sigma=blur)
@@ -132,10 +134,18 @@ def metrics_playground(manifest_path):
     fig, axes = plt.subplots(1, 2, figsize=(8, 4))
     try:
         for ax, img, title in zip(
-            axes, (reference, degraded), ("Measured MRE", "Degraded copy")
+            axes,
+            (reference, degraded),
+            ("Measured MRE", "Degraded copy"),
+            strict=True,
         ):
-            ax.imshow(img, cmap="viridis", origin="lower",
-                      vmin=reference.min(), vmax=reference.max())
+            ax.imshow(
+                img,
+                cmap="viridis",
+                origin="lower",
+                vmin=reference.min(),
+                vmax=reference.max(),
+            )
             ax.set_title(title)
             ax.axis("off")
         st.pyplot(fig)
@@ -143,9 +153,9 @@ def metrics_playground(manifest_path):
         plt.close(fig)
 
     left, right = st.columns(2)
-    left.metric("PSNR (higher is better)",
-                "∞ (identical)" if np.isinf(psnr) else f"{psnr:.1f} dB")
-    right.metric("SSIM (1.0 is identical)", f"{ssim:.3f}")
-    st.caption(
-        "Simulated degradation for teaching, not the model's actual output."
+    left.metric(
+        "PSNR (higher is better)",
+        "∞ (identical)" if np.isinf(psnr) else f"{psnr:.1f} dB",
     )
+    right.metric("SSIM (1.0 is identical)", f"{ssim:.3f}")
+    st.caption("Simulated degradation for teaching, not the model's actual output.")

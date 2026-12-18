@@ -36,6 +36,8 @@ Notes
 Side Effects
     Reads the CSV manifest and image files. Does not modify them.
 """
+
+
 def load_sample_volumes(
     manifest_path: Path, participant_id: str
 ) -> tuple[SpatialImage, SpatialImage, SpatialImage]:
