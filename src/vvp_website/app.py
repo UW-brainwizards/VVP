@@ -6,13 +6,15 @@ Used LLM to help integrate live model demo for website via HuggingFace.
 """
 import csv
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).parent))
-from interactive import metrics_playground, wave_demo
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
+
+from interactive import metrics_playground, wave_demo
 from vvp.data import load_sample_volumes
 
 IMAGE_DIR = Path(__file__).parent / "images"
@@ -22,7 +24,7 @@ WEIGHTS = (Path(__file__).parent / "weights" / "vvp_resencl_fp16.pt",
                       Path(__file__).parents[2] / "weights" / "vvp_resencl_fp16.pt")
 HUGGINGFACE_REPO = "soluoch/vvp-model-resencl"
 # turn off live prediction for the model to free up memory
-LIVE_PREDICT_ENABLED = os.environ.get("VVP_LIVE_PREDICT") == "1" 
+LIVE_PREDICT_ENABLED = os.environ.get("VVP_LIVE_PREDICT") == "1"
 
 st.set_page_config(page_title="Virtual Virtual Palpation", page_icon="🧠",
                    layout="centered")
@@ -458,8 +460,7 @@ def visualize_page():
         plt.close(fig)
 
 def _hf_settings():
-    """
-    Reads directly from the Hugging Face repo and gets id's and tokens for the weights.
+    """Reads directly from the Hugging Face repo and gets id's and tokens for the weights.
     An alternative to storing the weights on github which are too big.
     """
     repo, token = os.environ.get("VVP_HF_REPO"), os.environ.get("HF_TOKEN")
@@ -484,8 +485,7 @@ def _cached_inputs(participant_id, freq_hz):
     return load_inputs(LIVE_MODEL_INPUTS, participant_id, freq_hz)
 
 def _live_participants():
-    """
-    This function lists the subjects found in live_inputs, with age and sex from the 
+    """This function lists the subjects found in live_inputs, with age and sex from the
     existing manifest.
     """
     info = {}
@@ -500,15 +500,13 @@ def _live_participants():
 
 
 def _show_slices(images, titles, cmaps, vlims=None, colorbar_label=None):
-    """
-    This function shows slices from the model predictions. 
-    """
+    """This function shows slices from the model predictions."""
     fig, axes = plt.subplots(1, len(images), figsize=(3.4 * len(images), 3.6))
     axes = np.atleast_1d(axes)
     try:
         shown = None
         for ax, img, title, cmap, vl in zip(axes, images, titles, cmaps,
-                                            vlims or [None] * len(images)):
+                                            vlims or [None] * len(images), strict=False):
             kw = {} if vl is None else {"vmin": vl[0], "vmax": vl[1]}
             shown = ax.imshow(img.T, cmap=cmap, origin="lower", **kw)
             ax.set_title(title, fontsize=10)
@@ -554,8 +552,8 @@ def live_page():
     _show_slices([t1[:, :, z - 1], fa[:, :, z - 1], adc[:, :, z - 1]],
                  ["T1 (anatomy)", "FA (fibre direction)", "ADC (water diffusion)"],
                  ["gray", "gray", "gray"])
-    
-    # Turn off live prediction. The example images above still show, 
+
+    # Turn off live prediction. The example images above still show,
     # but the model is never loaded, so the app cannot run out of memory.
     if not LIVE_PREDICT_ENABLED:
         st.info(

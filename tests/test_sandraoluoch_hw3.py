@@ -1,16 +1,20 @@
 """
 This script contains four tests created by Sandi Oluoch for HW3.
 """
-from streamlit.testing.v1 import AppTest
-from vvp.data import load_sample_volumes
 from pathlib import Path
+
+import matplotlib
 import pandas as pd
 import pytest
-import matplotlib
+from streamlit.testing.v1 import AppTest
+
+from vvp.data import load_sample_volumes
+
 matplotlib.use("Agg")
 import numpy as np
 
-# set up streamlit testing 
+
+# set up streamlit testing
 def vvp_app():
     app = AppTest.from_file("../src/vvp_website/app.py", default_timeout=30)
     app.run()
@@ -23,14 +27,14 @@ def test_load_sample_volumes():
     reviewer: Melindamal
     category: smoke test
 
-    Tests if loading all the subjects to the website run smoothly without crashing. 
+    Tests if loading all the subjects to the website run smoothly without crashing.
     """
     manifest_csv = Path("src/vvp_website/nifti_files/manifest.csv")
-    participant_ids = pd.read_csv(manifest_csv)["participant_id"] 
+    participant_ids = pd.read_csv(manifest_csv)["participant_id"]
 
     for id in participant_ids:
         load_sample_volumes(manifest_csv, id)
-    
+
 # TEST TWO: ONE SHOT TEST
 def test_correct_images_load():
     """
@@ -38,7 +42,7 @@ def test_correct_images_load():
     reviewer: Melindamal
     category: one shot test
 
-    Tests whether the correct ground truth and prediction images pop up 
+    Tests whether the correct ground truth and prediction images pop up
     for the correct corresponding MRI image when the user clicks to see an example.
     """
     app_pyscript = "../src/vvp_website/app.py"
@@ -63,7 +67,7 @@ def test_edge_test():
     reviewer: Melindamal
     category: edge test
 
-    Testing what happens in an edge case: when a sample's image files cannot be loaded because 
+    Testing what happens in an edge case: when a sample's image files cannot be loaded because
     the user inputs an incorrect subject id. An error message should pop up instead of crashing,
     notifying the user that the participant does not exist.
 
@@ -82,7 +86,7 @@ def test_every_fifth_slice():
     category: pattern test
 
     For every 5 slices, make sure that the subject has the correct corresponding
-    images for raw image, ground truth, and prediction. Testing on one subject 
+    images for raw image, ground truth, and prediction. Testing on one subject
 
     """
     at = AppTest.from_file("../src/vvp_website/app.py", default_timeout=30)
@@ -99,5 +103,5 @@ def test_every_fifth_slice():
         assert slices[0].shape == slices[1].shape == slices[2].shape
         assert all(np.isfinite(s).all() for s in slices)
 
-    
-        
+
+

@@ -1,5 +1,6 @@
 from streamlit.testing.v1 import AppTest
 
+
 # Emmma
 # - smoke test
 def test_visualize_page():

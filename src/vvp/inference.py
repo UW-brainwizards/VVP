@@ -1,5 +1,4 @@
-"""
-Code for running the model on the VVP website. Since the model checkpoint path is too big for
+"""Code for running the model on the VVP website. Since the model checkpoint path is too big for
 GitHub (>100GB), I used an LLM to help come up with an alternative way of getting the model on
 the website using Hugging Face.
 """
@@ -7,7 +6,6 @@ from __future__ import annotations
 
 import gzip
 import io
-from typing import Optional
 
 import numpy as np
 import torch
@@ -66,7 +64,7 @@ def load_weights(path: str) -> ResEncFiLM:
             obj = torch.load(io.BytesIO(fh.read()), map_location="cpu", weights_only=True)
     else:
         obj = torch.load(path, map_location="cpu", weights_only=True)
-    state = obj["model_state"] if "model_state" in obj else obj
+    state = obj.get("model_state", obj)
     model = ResEncFiLM()
     model.load_state_dict(state, strict=True)  # all 967 keys must match the lab checkpoint
     # Free the fp16 copy now that the weights are inside the model.
@@ -77,6 +75,7 @@ def load_weights(path: str) -> ResEncFiLM:
 # ---------- pre / post-processing (same maths as the lab dataloader) ----------
 
 def normalize_t1(t1: np.ndarray) -> np.ndarray:
+    """Normalize a T1 volume using its 99th percentile."""
     nz = t1[t1 > 0]
     p = float(np.quantile(nz, 0.99)) if nz.size else 1.0
     p = p if p > 0 else 1.0
@@ -85,19 +84,25 @@ def normalize_t1(t1: np.ndarray) -> np.ndarray:
 
 def preprocess(t1: np.ndarray, fa: np.ndarray, adc: np.ndarray) -> torch.Tensor:
     """Raw MRE-space T1, FA, ADC (same shape, ADC in mm^2/s as in the dataset) -> [1,3,D,H,W]."""
-    x = np.stack([normalize_t1(t1), np.clip(fa, 0, 1), np.clip(adc / ADC_SCALE, 0, 1.5)], 0)
+    x = np.stack(
+        [
+            normalize_t1(t1),
+            np.clip(fa, 0, 1),
+            np.clip(adc / ADC_SCALE, 0, 1.5),
+        ],
+            0)
     return torch.from_numpy(x.astype(np.float32))[None]
 
 
 def pad_to(x: torch.Tensor, shape=TARGET_SHAPE) -> torch.Tensor:
     D, H, W = x.shape[-3:]
-    pd, ph, pw = (max(0, t - s) for t, s in zip(shape, (D, H, W)))
+    pd, ph, pw = (max(0, t - s) for t, s in zip(shape, (D, H, W), strict=False))
     return F.pad(x, (pw // 2, pw - pw // 2, ph // 2, ph - ph // 2, pd // 2, pd - pd // 2))
 
 
 def unpad(vol: np.ndarray, orig_shape) -> np.ndarray:
     sl = []
-    for o, t in zip(orig_shape, vol.shape):
+    for o, t in zip(orig_shape, vol.shape, strict=False):
         p0 = (t - o) // 2
         sl.append(slice(p0, p0 + o))
     return vol[tuple(sl)]
@@ -123,7 +128,7 @@ def _gauss(patch):
 
 @torch.no_grad()
 def predict_stiffness(model: ResEncFiLM, t1, fa, adc, freq_hz: int = 50,
-                      mask: Optional[np.ndarray] = None, progress=None) -> np.ndarray:
+                      mask: np.ndarray | None = None, progress=None) -> np.ndarray:
     """Return stiffness in Pa on the input grid (zero outside ``mask``)."""
     orig = t1.shape
     x = pad_to(preprocess(t1, fa, adc))
@@ -158,8 +163,9 @@ def load_inputs(live_dir, participant_id: str, freq_hz: int):
     Files are named like ``UDEL_0059_T1_raw.nii.gz`` and ``UDEL_0059_mask_50Hz.nii.gz``.
     ``participant_id`` may be given as ``udel-0059``. Returns float32 arrays (t1, fa, adc, mask).
     """
-    import nibabel as nib
     from pathlib import Path
+
+    import nibabel as nib
     stem = participant_id.strip().upper().replace("-", "_")
     d = Path(live_dir)
 
@@ -172,8 +178,8 @@ def load_inputs(live_dir, participant_id: str, freq_hz: int):
     return ld("T1_raw"), ld("FA"), ld("ADC"), ld(f"mask_{freq_hz}Hz")
 
 
-def resolve_weights(local_candidates=(), hf_repo: Optional[str] = None,
-                    filename: str = "vvp_resencl_fp16.pt", token: Optional[str] = None) -> str:
+def resolve_weights(local_candidates=(), hf_repo: str | None = None,
+                    filename: str = "vvp_resencl_fp16.pt", token: str | None = None) -> str:
     """Path to the weights: an existing local file, else download from a Hugging Face repo."""
     import os
     from pathlib import Path

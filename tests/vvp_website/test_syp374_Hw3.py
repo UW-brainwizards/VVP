@@ -3,6 +3,7 @@
 
 from streamlit.testing.v1 import AppTest
 
+
 # Using the AppTest package from Streamlit:
 def start_app():
     """Open the app, just like the user visiting the website."""
@@ -19,7 +20,7 @@ def test_smoke():
     what's being tested: Does the app open without crashing?
     """
     app = start_app()
-    assert not app.exception  
+    assert not app.exception
 
 # One-Shot Test
 def test_one_shot():
