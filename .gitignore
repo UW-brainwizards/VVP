@@ -224,4 +224,5 @@ weights/
 *.pt
 
 # Tests
-tests/.DS_Store
+tests/.DS_Store.DS_Store
+.ruff_cache/
