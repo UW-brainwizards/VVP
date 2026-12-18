@@ -405,14 +405,27 @@ def visualize_page():
     )
     sample = samples[participant_id]
     sex = {"F": "Female", "M": "Male"}.get(sample["sex"], "Unknown")
+    # Datasets without measured stiffness (WUSTL) leave ground_truth blank.
+    has_ground_truth = bool((sample.get("ground_truth") or "").strip())
     with st.container(border=True):
         st.markdown("**Sample information**")
         st.markdown(f"**Age:** {sample['age']} years")
         st.markdown(f"**Sex:** {sex}")
         st.markdown("**MRE vibration frequency:** 50 Hz")
-        st.caption(
-            "The MRE scan used 50 vibrations per second. "
-            "The precomputed stiffness prediction is for the same frequency."
+        if has_ground_truth:
+            st.caption(
+                "The MRE scan used 50 vibrations per second. "
+                "The precomputed stiffness prediction is for the same frequency."
+            )
+        else:
+            st.caption(
+                "The precomputed stiffness prediction is for 50 vibrations per second."
+            )
+    if not has_ground_truth:
+        st.info(
+            "**No measured MRE for this participant.** This subject is from the "
+            "WUSTL dataset, which has no measured stiffness maps, so there is "
+            "no ground truth to compare against. Only the model's prediction is shown."
         )
 
     try:
@@ -433,11 +446,12 @@ def visualize_page():
     slice_index = slice_number - 1
 
     t1_slice = t1.dataobj[:, :, slice_index].T
-    measured_slice = measured.dataobj[:, :, slice_index].T
     predicted_slice = predicted.dataobj[:, :, slice_index].T
+    measured_slice = None if measured is None else measured.dataobj[:, :, slice_index].T
 
-    # Use the same color range for both stiffness maps
-    values = np.concatenate([measured_slice.ravel(), predicted_slice.ravel()])
+    # Use the same color range for every stiffness map shown
+    stiffness_slices = [s for s in (measured_slice, predicted_slice) if s is not None]
+    values = np.concatenate([s.ravel() for s in stiffness_slices])
     values = values[np.isfinite(values)]
 
     if values.size == 0:
@@ -447,21 +461,24 @@ def visualize_page():
     vmin = float(values.min())
     vmax = float(values.max())
 
-    fig, axes = plt.subplots(1, 3, figsize=(10, 4))
+    # Three panels with measured MRE, two without it (WUSTL)
+    panel_count = 2 if measured_slice is None else 3
+    fig, axes = plt.subplots(1, panel_count, figsize=(10 if panel_count == 3 else 7, 4))
 
     try:
         axes[0].imshow(t1_slice, cmap="gray", origin="lower")
         axes[0].set_title("T1 MRI")
 
-        axes[1].imshow(
-            measured_slice, cmap="viridis", origin="lower", vmin=vmin, vmax=vmax
-        )
-        axes[1].set_title("Ground Truth\n(Measured MRE)")
+        if measured_slice is not None:
+            axes[1].imshow(
+                measured_slice, cmap="viridis", origin="lower", vmin=vmin, vmax=vmax
+            )
+            axes[1].set_title("Ground Truth\n(Measured MRE)")
 
-        result = axes[2].imshow(
+        result = axes[-1].imshow(
             predicted_slice, cmap="viridis", origin="lower", vmin=vmin, vmax=vmax
         )
-        axes[2].set_title("Prediction:\nPredicted stiffness\n(Precomputed)")
+        axes[-1].set_title("Prediction:\nPredicted stiffness\n(Precomputed)")
 
         for ax in axes:
             ax.axis("off")

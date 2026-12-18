@@ -40,7 +40,7 @@ Side Effects
 
 def load_sample_volumes(
     manifest_path: Path, participant_id: str
-) -> tuple[SpatialImage, SpatialImage, SpatialImage]:
+) -> tuple[SpatialImage, SpatialImage | None, SpatialImage]:
     """Load a participant's images and check that they share a voxel grid.
 
     Args:
@@ -49,8 +49,9 @@ def load_sample_volumes(
             or surrounding whitespace.
 
     Returns:
-        tuple[SpatialImage, SpatialImage, SpatialImage]: T1 MRI, measured MRE,
-            and predicted stiffness, in that order.
+        tuple[SpatialImage, SpatialImage | None, SpatialImage]: T1 MRI,
+            measured MRE, and predicted stiffness, in that order. The measured
+            MRE is None when the manifest leaves ground_truth blank (WUSTL).
 
     Raises:
         FileNotFoundError: If the manifest or an image file is missing.
@@ -78,7 +79,8 @@ def load_sample_volumes(
 
     sample_dir = manifest_path.parent
     t1 = nib.load(sample_dir / row["t1"])
-    measured = nib.load(sample_dir / row["ground_truth"])
+    ground_truth = (row["ground_truth"] or "").strip()
+    measured = nib.load(sample_dir / ground_truth) if ground_truth else None
     predicted = nib.load(sample_dir / row["prediction"])
 
     if len(t1.shape) != 3:
@@ -87,6 +89,8 @@ def load_sample_volumes(
         raise ValueError("T1 MRI affine contains invalid values.")
 
     for label, image in (("Measured MRE", measured), ("Prediction", predicted)):
+        if image is None:
+            continue
         if image.shape != t1.shape:
             raise ValueError(f"{label} shape {image.shape} differs from T1 {t1.shape}.")
         if not np.isfinite(image.affine).all():
