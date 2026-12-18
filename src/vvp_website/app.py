@@ -4,15 +4,18 @@ Run with:  streamlit run app.py and Hugging Face for the live model
 
 Used LLM to help integrate live model demo for website via HuggingFace.
 """
+import contextlib
 import csv
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).parent))
-from interactive import metrics_playground, wave_demo
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
+from interactive import metrics_playground, wave_demo
+
 from vvp.data import load_sample_volumes
 
 IMAGE_DIR = Path(__file__).parent / "images"
@@ -495,11 +498,9 @@ def _hf_settings():
         None: Draws the figure in the Streamlit page.
     """
     repo, token = os.environ.get("VVP_HF_REPO"), os.environ.get("HF_TOKEN")
-    try:
+    with contextlib.suppress(FileNotFoundError):  # no secrets file configured
         repo = repo or st.secrets.get("VVP_HF_REPO")
         token = token or st.secrets.get("HF_TOKEN")
-    except Exception:  # no secrets file configured
-        pass
     return repo or HUGGINGFACE_REPO, token
 
 # loads the model weights

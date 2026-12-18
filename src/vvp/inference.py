@@ -7,12 +7,11 @@ from __future__ import annotations
 
 import gzip
 import io
-from typing import Optional
 
 import numpy as np
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
+from torch import nn
 
 FREQ_TO_IDX = {30: 0, 50: 1, 70: 2}
 LOG_RANGE = (500.0, 10000.0)
@@ -21,7 +20,7 @@ PATCH = 96
 OVERLAP = 0.5
 ADC_SCALE = 3000.0
 
-RESENC_L = dict(
+RESENC_L = dict(  # noqa: C408
     n_stages=6, features_per_stage=[32, 64, 128, 256, 320, 320],
     conv_op=nn.Conv3d, kernel_sizes=3, strides=[1, 2, 2, 2, 2, 2],
     n_blocks_per_stage=[1, 3, 4, 6, 6, 6], n_conv_per_stage_decoder=[1, 1, 1, 1, 1],
@@ -66,7 +65,7 @@ def load_weights(path: str) -> ResEncFiLM:
             obj = torch.load(io.BytesIO(fh.read()), map_location="cpu", weights_only=True)
     else:
         obj = torch.load(path, map_location="cpu", weights_only=True)
-    state = obj["model_state"] if "model_state" in obj else obj
+    state = obj.get("model_state", obj)
     model = ResEncFiLM()
     model.load_state_dict(state, strict=True)  # all 967 keys must match the lab checkpoint
     # Free the fp16 copy now that the weights are inside the model.
@@ -123,13 +122,13 @@ def _gauss(patch):
 
 @torch.no_grad()
 def predict_stiffness(model: ResEncFiLM, t1, fa, adc, freq_hz: int = 50,
-                      mask: Optional[np.ndarray] = None, progress=None) -> np.ndarray:
+                      mask: np.ndarray | None = None, progress=None) -> np.ndarray:
     """Return stiffness in Pa on the input grid (zero outside ``mask``)."""
     orig = t1.shape
     x = pad_to(preprocess(t1, fa, adc))
     idx = torch.tensor([FREQ_TO_IDX[freq_hz]])
     D, H, W = x.shape[-3:]
-    step = max(1, int(round(PATCH * (1 - OVERLAP))))
+    step = max(1, round(PATCH * (1 - OVERLAP)))
     w = _gauss(PATCH)
     out = torch.zeros(1, 1, D, H, W)
     norm = torch.zeros(1, 1, D, H, W)
@@ -158,8 +157,9 @@ def load_inputs(live_dir, participant_id: str, freq_hz: int):
     Files are named like ``UDEL_0059_T1_raw.nii.gz`` and ``UDEL_0059_mask_50Hz.nii.gz``.
     ``participant_id`` may be given as ``udel-0059``. Returns float32 arrays (t1, fa, adc, mask).
     """
-    import nibabel as nib
     from pathlib import Path
+
+    import nibabel as nib
     stem = participant_id.strip().upper().replace("-", "_")
     d = Path(live_dir)
 
@@ -172,8 +172,8 @@ def load_inputs(live_dir, participant_id: str, freq_hz: int):
     return ld("T1_raw"), ld("FA"), ld("ADC"), ld(f"mask_{freq_hz}Hz")
 
 
-def resolve_weights(local_candidates=(), hf_repo: Optional[str] = None,
-                    filename: str = "vvp_resencl_fp16.pt", token: Optional[str] = None) -> str:
+def resolve_weights(local_candidates=(), hf_repo: str | None = None,
+                    filename: str = "vvp_resencl_fp16.pt", token: str | None = None) -> str:
     """Path to the weights: an existing local file, else download from a Hugging Face repo."""
     import os
     from pathlib import Path
