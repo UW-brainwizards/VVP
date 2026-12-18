@@ -36,9 +36,11 @@ Notes
 Side Effects
     Reads the CSV manifest and image files. Does not modify them.
 """
+
+
 def load_sample_volumes(
     manifest_path: Path, participant_id: str
-) -> tuple[SpatialImage, SpatialImage, SpatialImage]:
+) -> tuple[SpatialImage, SpatialImage | None, SpatialImage]:
     """Load a participant's images and check that they share a voxel grid.
 
     Args:
@@ -47,8 +49,9 @@ def load_sample_volumes(
             or surrounding whitespace.
 
     Returns:
-        tuple[SpatialImage, SpatialImage, SpatialImage]: T1 MRI, measured MRE,
-            and predicted stiffness, in that order.
+        tuple[SpatialImage, SpatialImage | None, SpatialImage]: T1 MRI,
+            measured MRE, and predicted stiffness, in that order. The measured
+            MRE is None when the manifest leaves ground_truth blank (WUSTL).
 
     Raises:
         FileNotFoundError: If the manifest or an image file is missing.

@@ -1,7 +1,9 @@
 from streamlit.testing.v1 import AppTest
 
+
 def run_app():
     return AppTest.from_file("../../src/vvp_website/app.py", default_timeout=30).run()
+
 
 # smoke test
 def test_smoke():
@@ -9,11 +11,13 @@ def test_smoke():
     author: melindamal
     reviewer: sandraoluoch
     category: smoke test
-    Test that the home page shows both the "Background" and "Visualize how the VVP works!" buttons.
+    Test that the home page shows both the "Background" and
+    "Visualize how the VVP works!" buttons.
     """
     labels = [b.label for b in run_app().button]
     assert "Background" in labels
     assert "Visualize how the VVP works!" in labels
+
 
 # one-shot test
 def test_one_shot():
@@ -27,19 +31,22 @@ def test_one_shot():
     app.button[-1].click().run()
     assert app.title[0].value == "Visualize how the VVP works!"
 
+
 # edge test
 def test_edge():
     """
     author: melindamal
     reviewer: sandraoluoch
     category: edge test
-    Test that the app raises an error when it is told to open a Background section that does not exist. 
+    Test that the app raises an error when it is told to open a Background
+    section that does not exist.
     """
     app = run_app()
     app.session_state["page"] = "background"
     app.session_state["section"] = "not_a_section"
     app.run()
     assert app.exception
+
 
 # pattern test
 def test_pattern():

@@ -31,3 +31,6 @@ jobs:
 
       - name: Run Ruff
         run: ruff check .
+      
+      - name: Check Ruff formatting
+        run: ruff format --check .

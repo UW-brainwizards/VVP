@@ -4,7 +4,7 @@ Run with:  streamlit run app.py and Hugging Face for the live model
 
 Used LLM to help integrate live model demo for website via HuggingFace.
 """
-import contextlib
+
 import csv
 import os
 import sys
@@ -14,104 +14,114 @@ sys.path.insert(0, str(Path(__file__).parent))
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
-from interactive import metrics_playground, wave_demo
 
+from interactive import metrics_playground, wave_demo
 from vvp.data import load_sample_volumes
 
 IMAGE_DIR = Path(__file__).parent / "images"
 MANIFEST_PATH = Path(__file__).parent / "nifti_files" / "manifest.csv"
 LIVE_MODEL_INPUTS = Path(__file__).parent / "live_inputs"
-WEIGHTS = (Path(__file__).parent / "weights" / "vvp_resencl_fp16.pt",
-                      Path(__file__).parents[2] / "weights" / "vvp_resencl_fp16.pt")
+WEIGHTS = (
+    Path(__file__).parent / "weights" / "vvp_resencl_fp16.pt",
+    Path(__file__).parents[2] / "weights" / "vvp_resencl_fp16.pt",
+)
 HUGGINGFACE_REPO = "soluoch/vvp-model-resencl"
 # turn off live prediction for the model to free up memory
-LIVE_PREDICT_ENABLED = os.environ.get("VVP_LIVE_PREDICT") == "1" 
+LIVE_PREDICT_ENABLED = os.environ.get("VVP_LIVE_PREDICT") == "1"
 
-st.set_page_config(page_title="Virtual Virtual Palpation", page_icon="🧠",
-                   layout="centered")
+st.set_page_config(
+    page_title="Virtual Virtual Palpation", page_icon="🧠", layout="centered"
+)
 
-"""Set the active page and optionally the background section.
 
-Parameters
-----------
-page : str
-    Page key to display.
-section : str or None, optional
-    Background section to select. Defaults to None.
-
-Returns
--------
-None
-
-Notes
------
-Side Effects
-    Updates Streamlit session state.
-"""
 def go(page, section=None):
-    """Switch pages (used as a button callback)."""
+    """Set the active page and optionally the background section.
+
+    Parameters
+    ----------
+    page : str
+        Page key to display.
+    section : str or None, optional
+        Background section to select. Defaults to None.
+
+    Returns:
+    -------
+    None
+
+    Notes:
+    -----
+    Side Effects
+        Updates Streamlit session state.
+    """
     st.session_state.page = page
     if section:
         st.session_state.section = section
 
-"""Display an image or a notice if the file is missing.
 
-Parameters
-----------
-filename : str
-    Image filename relative to IMAGE_DIR.
-caption : str
-    Caption displayed below the image.
-
-Returns
--------
-None
-
-Notes
------
-Side Effects
-    Displays an image or an informational message in Streamlit.
-"""
 def show_image(filename, caption):
-    """Show an image from images/, or a notice if it is missing."""
+    """Display an image or a notice if the file is missing.
+
+    Parameters
+    ----------
+    filename : str
+        Image filename relative to IMAGE_DIR.
+    caption : str
+     Caption displayed below the image.
+
+    Returns:
+    -------
+    None
+
+    Notes:
+    -----
+    Side Effects
+        Displays an image or an informational message in Streamlit.
+    """
     path = IMAGE_DIR / filename
     if path.exists():
         st.image(str(path), caption=caption, width="stretch")
     else:
         st.info(f"Image not found: images/{filename}")
 
-"""Add a button that navigates to the home page.
 
-Parameters
-----------
-key : str
-    Unique Streamlit widget key.
-
-Returns
--------
-None
-
-Notes
------
-Side Effects
-    Adds a button to the page. Clicking it updates the active page.
-"""
 def back_button(key):
-    st.button("Back to home", icon=":material/arrow_back:", key=key,
-              on_click=go, args=("home",))
+    """Add a button that navigates to the home page.
 
-"""Display educational content about MRI.
+    Parameters
+    ----------
+    key : str
+        Unique Streamlit widget key.
 
-Returns
--------
-None
+    Returns:
+    -------
+    None
 
-Notes
------
-Side Effects
-    Adds text, tables, headings, and images to the Streamlit page.
-"""
+    Notes:
+    -----
+    Side Effects
+        Adds a button to the page. Clicking it updates the active page.
+    """
+    st.button(
+        "Back to home",
+        icon=":material/arrow_back:",
+        key=key,
+        on_click=go,
+        args=("home",),
+    )
+
+
 def mri_section():
+    """Display educational content about MRI.
+
+    Returns:
+    -------
+    None
+
+    Notes:
+    -----
+    Side Effects
+        Adds text, tables, headings, and images to the Streamlit page.
+    """
     st.header("What is MRI?")
     st.markdown("""
 **Magnetic resonance imaging (MRI)** is a non-invasive way to make detailed
@@ -146,18 +156,19 @@ pictures of soft tissue using a strong magnet and radio waves.
 """)
     show_image("dwi-and-adc.jpg", "Diffusion-weighted images and ADC maps")
 
-"""Display educational content about magnetic resonance elastography.
 
-Returns
--------
-None
-
-Notes
------
-Side Effects
-    Adds text, images, and a warning to the Streamlit page.
-"""
 def mre_section():
+    """Display educational content about magnetic resonance elastography.
+
+    Returns:
+    -------
+    None
+
+    Notes:
+    -----
+    Side Effects
+        Adds text, images, and a warning to the Streamlit page.
+    """
     st.header("What is MRE?")
     st.markdown("""
 **Magnetic resonance elastography (MRE)** measures how stiff tissue is. It is
@@ -171,28 +182,34 @@ can tell us about brain health and aging.
 The result is an **elastogram**, a color map of stiffness, usually in
 kilopascals (kPa).
 """)
-    show_image("how-mre-works.jpg",
-               "The MRE process. μ is shear stiffness; ξ is damping ratio.")
+    show_image(
+        "how-mre-works.jpg",
+        "The MRE process. μ is shear stiffness; ξ is damping ratio.",
+    )
     wave_demo()
-    show_image("mre-example1.jpg",
-               "Anatomical MRI (left) and stiffness maps (right) with tumors")
-    show_image("mre-example2.jpg",
-               "A stiffer tumor (top) and a softer tumor (bottom)")
-    st.warning("**Limitations:** MRE is expensive, time-consuming and not "
-               "widely available, so datasets are small.")
+    show_image(
+        "mre-example1.jpg",
+        "Anatomical MRI (left) and stiffness maps (right) with tumors",
+    )
+    show_image("mre-example2.jpg", "A stiffer tumor (top) and a softer tumor (bottom)")
+    st.warning(
+        "**Limitations:** MRE is expensive, time-consuming and not "
+        "widely available, so datasets are small."
+    )
 
-"""Display educational content about deep learning and stiffness prediction.
 
-Returns
--------
-None
-
-Notes
------
-Side Effects
-    Adds text, images, and captions to the Streamlit page.
-"""
 def deep_learning_section():
+    """Display educational content about deep learning and stiffness prediction.
+
+    Returns:
+    -------
+    None
+
+    Notes:
+    -----
+    Side Effects
+        Adds text, images, and captions to the Streamlit page.
+    """
     st.header("How is deep learning applied?")
     st.markdown("""
 Our question: **can a deep learning model predict brain stiffness maps from
@@ -212,8 +229,9 @@ value for every voxel (3D pixel).
 - **SSIM** compares local structure between predicted and measured maps.
 """)
     st.subheader("Example results at 50 Hz")
-    show_image("vvp-results-50hz.png",
-               "Measured MRE vs. Legacy U-Net and ResEncL predictions")
+    show_image(
+        "vvp-results-50hz.png", "Measured MRE vs. Legacy U-Net and ResEncL predictions"
+    )
     st.markdown("""
 **Reading the figure:** the first column is the measured stiffness, the next
 two are model predictions and the last two show error (brighter is worse).
@@ -226,18 +244,19 @@ stiffness values are harder to predict.
     metrics_playground(MANIFEST_PATH)
     st.caption("Research prototype. Not for diagnosis or clinical decisions.")
 
-"""Display educational content about brain anatomy.
 
-Returns
--------
-None
-
-Notes
------
-Side Effects
-    Adds text, a table, and images to the Streamlit page.
-"""
 def anatomy_section():
+    """Display educational content about brain anatomy.
+
+    Returns:
+    -------
+    None
+
+    Notes:
+    -----
+    Side Effects
+        Adds text, a table, and images to the Streamlit page.
+    """
     st.header("Basic brain anatomy")
     st.markdown("""
 | Part | Main roles |
@@ -256,8 +275,7 @@ def anatomy_section():
 - **Deep structures:** the thalamus, caudate, putamen, pallidum, hippocampus
   and amygdala.
 """)
-    show_image("MRI-brain-axial-anatomy-12.jpg",
-               "Labeled axial (horizontal) MRI slice")
+    show_image("MRI-brain-axial-anatomy-12.jpg", "Labeled axial (horizontal) MRI slice")
 
 
 SECTIONS = {
@@ -267,18 +285,19 @@ SECTIONS = {
     "Brain anatomy": anatomy_section,
 }
 
-"""Display the home page and navigation buttons.
 
-Returns
--------
-None
-
-Notes
------
-Side Effects
-    Adds page content and buttons to Streamlit. Button clicks change pages.
-"""
 def home_page():
+    """Display the home page and navigation buttons.
+
+    Returns:
+    -------
+    None
+
+    Notes:
+    -----
+    Side Effects
+        Adds page content and buttons to Streamlit. Button clicks change pages.
+    """
     st.title("Virtual Virtual Palpation")
     st.subheader("Presented by the UW Brain Wizards")
     st.write(
@@ -290,35 +309,60 @@ def home_page():
 
     background, visualize = st.columns(2)
     with background:
-        st.button("Background", type="primary", width="stretch",
-                  on_click=go, args=("background", "MRI"))
+        st.button(
+            "Background",
+            type="primary",
+            width="stretch",
+            on_click=go,
+            args=("background", "MRI"),
+        )
         st.caption("Table of contents")
         for name in SECTIONS:
-            st.button(name, type="tertiary", key=f"toc_{name}",
-                      on_click=go, args=("background", name))
+            st.button(
+                name,
+                type="tertiary",
+                key=f"toc_{name}",
+                on_click=go,
+                args=("background", name),
+            )
     with visualize:
-        st.button("Try the model yourself!", type="primary",
-                  width="stretch", on_click=go, args=("live",))
-        st.button("Visualize how the VVP works!", type="primary",
-                  width="stretch", on_click=go, args=("visualize",))
+        st.button(
+            "Try the model yourself!",
+            type="primary",
+            width="stretch",
+            on_click=go,
+            args=("live",),
+        )
+        st.button(
+            "Visualize how the VVP works!",
+            type="primary",
+            width="stretch",
+            on_click=go,
+            args=("visualize",),
+        )
 
-"""Display the background page and selected educational section.
 
-Returns
--------
-None
-
-Notes
------
-Side Effects
-    Reads and updates Streamlit session state and displays page content.
-    May rerun the app when the selected section changes.
-"""
 def background_page():
+    """Display the background page and selected educational section.
+
+    Returns:
+    -------
+    None
+
+    Notes:
+    -----
+    Side Effects
+        Reads and updates Streamlit session state and displays page content.
+        May rerun the app when the selected section changes.
+    """
     back_button("back_top")
     st.title("Background")
-    choice = st.radio("Choose a section", list(SECTIONS), horizontal=True,
-                      index=list(SECTIONS).index(st.session_state.section))
+    choice = st.radio(
+        "Choose a section",
+        list(SECTIONS),
+        horizontal=True,
+        index=list(SECTIONS).index(st.session_state.section),
+    )
     if choice != st.session_state.section:
         st.session_state.section = choice
         st.rerun()
@@ -327,18 +371,7 @@ def background_page():
     st.divider()
     back_button("back_bottom")
 
-"""Display a participant's MRI and stiffness slices.
 
-Returns
--------
-None
-
-Notes
------
-Side Effects
-    Reads the manifest and NIfTI files, displays Streamlit widgets and
-    plots, and creates and closes a Matplotlib figure.
-"""
 def visualize_page():
     """Display the selected participant's axial slice.
 
@@ -356,9 +389,7 @@ def visualize_page():
     st.title("Visualize how the VVP works!")
     try:
         with MANIFEST_PATH.open(newline="", encoding="utf-8") as manifest:
-            samples = {
-                row["participant_id"]: row for row in csv.DictReader(manifest)
-            }
+            samples = {row["participant_id"]: row for row in csv.DictReader(manifest)}
     except OSError as exc:
         st.error(f"Could not open the sample manifest: {exc}")
         return
@@ -374,7 +405,7 @@ def visualize_page():
     )
     sample = samples[participant_id]
     sex = {"F": "Female", "M": "Male"}.get(sample["sex"], "Unknown")
-    # Datasets without measured stiffness (WUSTL) leave ground_truth blank in the manifest.
+    # Datasets without measured stiffness (WUSTL) leave ground_truth blank.
     has_ground_truth = bool((sample.get("ground_truth") or "").strip())
     with st.container(border=True):
         st.markdown("**Sample information**")
@@ -398,9 +429,7 @@ def visualize_page():
         )
 
     try:
-        t1, measured, predicted = load_sample_volumes(
-            MANIFEST_PATH, participant_id
-        )
+        t1, measured, predicted = load_sample_volumes(MANIFEST_PATH, participant_id)
     except (OSError, ValueError) as exc:
         st.error(f"Could not load sample images: {exc}")
         return
@@ -418,14 +447,10 @@ def visualize_page():
 
     t1_slice = t1.dataobj[:, :, slice_index].T
     predicted_slice = predicted.dataobj[:, :, slice_index].T
-    measured_slice = (
-        None if measured is None else measured.dataobj[:, :, slice_index].T
-    )
+    measured_slice = None if measured is None else measured.dataobj[:, :, slice_index].T
 
     # Use the same color range for every stiffness map shown
-    stiffness_slices = [
-        s for s in (measured_slice, predicted_slice) if s is not None
-    ]
+    stiffness_slices = [s for s in (measured_slice, predicted_slice) if s is not None]
     values = np.concatenate([s.ravel() for s in stiffness_slices])
     values = values[np.isfinite(values)]
 
@@ -438,9 +463,7 @@ def visualize_page():
 
     # Three panels with measured MRE, two without it (WUSTL)
     panel_count = 2 if measured_slice is None else 3
-    fig, axes = plt.subplots(
-        1, panel_count, figsize=(10 if panel_count == 3 else 7, 4)
-    )
+    fig, axes = plt.subplots(1, panel_count, figsize=(10 if panel_count == 3 else 7, 4))
 
     try:
         axes[0].imshow(t1_slice, cmap="gray", origin="lower")
@@ -448,31 +471,19 @@ def visualize_page():
 
         if measured_slice is not None:
             axes[1].imshow(
-                measured_slice,
-                cmap="viridis",
-                origin="lower",
-                vmin=vmin,
-                vmax=vmax
+                measured_slice, cmap="viridis", origin="lower", vmin=vmin, vmax=vmax
             )
             axes[1].set_title("Ground Truth\n(Measured MRE)")
 
         result = axes[-1].imshow(
-            predicted_slice,
-            cmap="viridis",
-            origin="lower",
-            vmin=vmin,
-            vmax=vmax
+            predicted_slice, cmap="viridis", origin="lower", vmin=vmin, vmax=vmax
         )
         axes[-1].set_title("Prediction:\nPredicted stiffness\n(Precomputed)")
 
         for ax in axes:
             ax.axis("off")
 
-        fig.colorbar(
-            result,
-            ax=axes[1:],
-            label="Stiffness (Pa)"
-        )
+        fig.colorbar(result, ax=axes[1:], label="Stiffness (Pa)")
 
         st.caption(f"Slice {slice_index + 1} of {t1.shape[2]}")
         st.pyplot(fig)
@@ -480,54 +491,47 @@ def visualize_page():
     finally:
         plt.close(fig)
 
+
 def _hf_settings():
-    """
-    Show 2D image slices side by side in one row of a Matplotlib figure.
+    """Get the Hugging Face repo id and access token for the model weights.
 
-    Used by the live-model page to display the model's input images and the
-    predicted stiffness slice. Each image is transposed and drawn with the
-    origin at the lower left, so it appears in the same orientation as the
-    images on the Visualize page.
+    Weights are too big to store on GitHub, so they are read from Hugging Face.
+    Environment variables take priority over Streamlit secrets.
 
-    Args:
-        images (list[numpy.ndarray]): 2D arrays to display, one per panel.
-        titles (list[str]): Title for each panel, in the same order as images.
-        cmaps (list[str]): Matplotlib colormap name for each panel.
-    
     Returns:
-        None: Draws the figure in the Streamlit page.
+        tuple: The repo id and the access token (which may be None).
     """
     repo, token = os.environ.get("VVP_HF_REPO"), os.environ.get("HF_TOKEN")
-    with contextlib.suppress(FileNotFoundError):  # no secrets file configured
+    try:
         repo = repo or st.secrets.get("VVP_HF_REPO")
         token = token or st.secrets.get("HF_TOKEN")
+    except (FileNotFoundError, KeyError):  # no secrets file configured
+        pass
     return repo or HUGGINGFACE_REPO, token
+
 
 # loads the model weights
 @st.cache_resource(show_spinner="Loading the trained model...")
 def _load_model():
     from vvp.inference import load_weights, resolve_weights
+
     repo, token = _hf_settings()
     path = resolve_weights(WEIGHTS, hf_repo=repo, token=token)
     return load_weights(path)
 
+
 @st.cache_data(show_spinner=False, max_entries=12)
 def _cached_inputs(participant_id, freq_hz):
     from vvp.inference import load_inputs
+
     return load_inputs(LIVE_MODEL_INPUTS, participant_id, freq_hz)
 
-def _live_participants():
-    """
-    Lists the example subjects available on the live-model page.
 
-    Scans the "live_inputs" folder for ".nii.gz" files then turns each
-    filename into a participant ID in the same style as the manifest. 
+def _live_participants():
+    """List the subjects found in live_inputs with their manifest details.
 
     Returns:
-        tuple[list[str], dict[str, dict]]: 
-            A sorted list (ids)of participant IDs found in "live_inputs". 
-            A dictionary that maps every participant ID in the manifest
-            to its manifest row.
+        tuple: Sorted participant ids and a dict of manifest rows (age and sex).
     """
     info = {}
     try:
@@ -535,32 +539,22 @@ def _live_participants():
             info = {r["participant_id"]: r for r in csv.DictReader(manifest)}
     except OSError:
         pass
-    ids = sorted(p.name.removesuffix("_T1_raw.nii.gz").lower().replace("_", "-")
-                 for p in LIVE_MODEL_INPUTS.glob("*_T1_raw.nii.gz"))
+    ids = sorted(
+        p.name.removesuffix("_T1_raw.nii.gz").lower().replace("_", "-")
+        for p in LIVE_MODEL_INPUTS.glob("*_T1_raw.nii.gz")
+    )
     return ids, info
 
 
 def _show_slices(images, titles, cmaps, vlims=None, colorbar_label=None):
-    """
-    Shows 2D image slices side by side in one row of a Matplotlib figure.
-
-    Used by the live-model page to display the model's input images and the
-    predicted stiffness slice. 
-
-    Args:
-        images (list[numpy.ndarray]): 2D arrays to display, one per panel.
-        titles (list[str]): Title for each panel, in the same order as images.
-        cmaps (list[str]): Matplotlib colormap name for each panel.
-        
-    Returns:
-        None: Draws the figure in the Streamlit page.
-    """
+    """Show one image per panel in a row, with an optional shared colorbar."""
     fig, axes = plt.subplots(1, len(images), figsize=(3.4 * len(images), 3.6))
     axes = np.atleast_1d(axes)
     try:
         shown = None
-        for ax, img, title, cmap, vl in zip(axes, images, titles, cmaps,
-                                            vlims or [None] * len(images)):
+        for ax, img, title, cmap, vl in zip(
+            axes, images, titles, cmaps, vlims or [None] * len(images), strict=True
+        ):
             kw = {} if vl is None else {"vmin": vl[0], "vmax": vl[1]}
             shown = ax.imshow(img.T, cmap=cmap, origin="lower", **kw)
             ax.set_title(title, fontsize=10)
@@ -571,23 +565,9 @@ def _show_slices(images, titles, cmaps, vlims=None, colorbar_label=None):
     finally:
         plt.close(fig)
 
+
 def live_page():
-    """
-    Runs the trained VVP model live on an example subject's T1, FA and ADC images.
-
-    Lets the user pick an example participant from "live_inputs" and
-    an MRE vibration frequency. It shows the three input images
-    the model receives, runs the model when the user clicks "Predict stiffness",
-    and then shows the predicted stiffness map for the chosen axial slice. At
-    50 Hz it also shows the measured MRE from the manifest for comparison.
-
-    Due to memory/storage limits on Streamlit's free plan, Live prediction is switched 
-    off unless the environment variable VVP_LIVE_PREDICT=1 is set. When it is off, the 
-    page shows the input images and an explanatory message, and the model is not loaded.
-
-    Returns:
-        None: Displays widgets, images, captions, and error messages in Streamlit.
-    """
+    """Run the trained VVP model live on an example subject's T1, FA and ADC images."""
     back_button("live_back_top")
     st.title("Try the model yourself!")
     st.write(
@@ -601,8 +581,13 @@ def live_page():
         st.error("No live example inputs were found (live_inputs folder).")
         return
     pid = st.selectbox("Participant", ids, format_func=str.upper, key="live_pid")
-    freq = st.radio("MRE vibration frequency", [50, 30], horizontal=True,
-                    format_func=lambda f: f"{f} Hz", key="live_freq")
+    freq = st.radio(
+        "MRE vibration frequency",
+        [50, 30],
+        horizontal=True,
+        format_func=lambda f: f"{f} Hz",
+        key="live_freq",
+    )
     row = info.get(pid)
     if row:
         sex = {"F": "Female", "M": "Male"}.get(row.get("sex"), "Unknown")
@@ -615,14 +600,17 @@ def live_page():
         return
 
     result_key = f"live_result_{pid}_{freq}"
-    z = st.slider("Axial slice", 1, t1.shape[2], t1.shape[2] // 2 + 1,
-                  key=f"live_slice_{pid}")
+    z = st.slider(
+        "Axial slice", 1, t1.shape[2], t1.shape[2] // 2 + 1, key=f"live_slice_{pid}"
+    )
     st.markdown("**What the model sees**")
-    _show_slices([t1[:, :, z - 1], fa[:, :, z - 1], adc[:, :, z - 1]],
-                 ["T1 (anatomy)", "FA (fibre direction)", "ADC (water diffusion)"],
-                 ["gray", "gray", "gray"])
-    
-    # Turn off live prediction. The example images above still show, 
+    _show_slices(
+        [t1[:, :, z - 1], fa[:, :, z - 1], adc[:, :, z - 1]],
+        ["T1 (anatomy)", "FA (fibre direction)", "ADC (water diffusion)"],
+        ["gray", "gray", "gray"],
+    )
+
+    # Turn off live prediction. The example images above still show,
     # but the model is never loaded, so the app cannot run out of memory.
     if not LIVE_PREDICT_ENABLED:
         st.info(
@@ -640,10 +628,17 @@ def live_page():
             st.error(f"The model could not be loaded: {exc}")
             return
         from vvp.inference import predict_stiffness
+
         bar = st.progress(0.0, text="Running the model (this takes a few minutes)...")
         st.session_state[result_key] = predict_stiffness(
-            model, t1, fa, adc, freq, mask,
-            progress=lambda f: bar.progress(f, text=f"Running the model... {f:.0%}"))
+            model,
+            t1,
+            fa,
+            adc,
+            freq,
+            mask,
+            progress=lambda f: bar.progress(f, text=f"Running the model... {f:.0%}"),
+        )
         bar.empty()
 
     pred = st.session_state.get(result_key)
@@ -659,14 +654,20 @@ def live_page():
     if freq == 50:
         try:
             from vvp.data import load_sample_volumes
+
             _, measured, _ = load_sample_volumes(MANIFEST_PATH, pid)
             gt = np.asarray(measured.dataobj)[:, :, z - 1]
             images.insert(0, np.where(gt > 0, gt, np.nan))
             titles.insert(0, "Measured MRE\n(ground truth)")
         except (OSError, ValueError):
             pass
-    _show_slices(images, titles, ["viridis"] * len(images),
-                 [(0, vmax)] * len(images), "Stiffness (Pa)")
+    _show_slices(
+        images,
+        titles,
+        ["viridis"] * len(images),
+        [(0, vmax)] * len(images),
+        "Stiffness (Pa)",
+    )
     st.caption(
         f"Average predicted stiffness in the area shown: {float(vals.mean()):.0f} Pa. "
         "The model uses the same MRI images at both frequencies. "
@@ -678,7 +679,9 @@ def live_page():
 st.session_state.setdefault("page", "home")
 st.session_state.setdefault("section", "MRI")
 
-{"home": home_page,
- "background": background_page,
- "visualize": visualize_page,
- "live": live_page}[st.session_state.page]()
+{
+    "home": home_page,
+    "background": background_page,
+    "visualize": visualize_page,
+    "live": live_page,
+}[st.session_state.page]()
